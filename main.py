@@ -12,7 +12,6 @@ import database
 from utility import LOG, config, sentry_logging
 
 intents = discord.Intents.default()
-argparser = argparse.ArgumentParser()
 
 
 class GenshinDiscordBot(commands.AutoShardedBot):
@@ -82,24 +81,32 @@ class GenshinDiscordBot(commands.AutoShardedBot):
         LOG.ErrorLog(ctx, error)
 
 
-argparser.add_argument("--migrate_database", action="store_true")
-args = argparser.parse_args()
+def create_bot() -> GenshinDiscordBot:
+    """Create the bot without connecting to Discord or loading extensions."""
+    bot = GenshinDiscordBot()
 
-if args.migrate_database:
-    asyncio.run(database.migration.migrate())
-    exit()
+    @bot.tree.error
+    async def on_error(
+        interaction: discord.Interaction, error: discord.app_commands.AppCommandError
+    ) -> None:
+        LOG.ErrorLog(interaction, error)
+        sentry_sdk.capture_exception(error)
 
-sentry_sdk.init(dsn=config.sentry_sdk_dsn, integrations=[sentry_logging], traces_sample_rate=1.0)
-
-client = GenshinDiscordBot()
-
-
-@client.tree.error
-async def on_error(
-    interaction: discord.Interaction, error: discord.app_commands.AppCommandError
-) -> None:
-    LOG.ErrorLog(interaction, error)
-    sentry_sdk.capture_exception(error)
+    return bot
 
 
-client.run(config.bot_token)
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--migrate_database", action="store_true")
+    args = parser.parse_args(argv)
+
+    if args.migrate_database:
+        asyncio.run(database.migration.migrate())
+        return
+
+    sentry_sdk.init(dsn=config.sentry_sdk_dsn, integrations=[sentry_logging], traces_sample_rate=1.0)
+    create_bot().run(config.bot_token)
+
+
+if __name__ == "__main__":
+    main()

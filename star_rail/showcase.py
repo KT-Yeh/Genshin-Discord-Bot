@@ -5,13 +5,11 @@ from typing import Tuple
 import discord
 from cachetools import LRUCache
 from honkairail.src.tools.modalV2 import StarRailApiDataV2
-from hsrcard.hsr import HonkaiCard
 from mihomo import MihomoAPI, StarrailInfoParsed
 from mihomo import tools as mihomo_tools
 from PIL.Image import Image
 
 from database import Database, StarrailShowcase
-
 
 class Showcase:
     """星穹鐵道角色展示櫃"""
@@ -85,9 +83,13 @@ class Showcase:
         if self.image_cache.get(index) is not None:
             image = self.image_cache.get(index)
         else:
-            data_dict = self.data.dict(by_alias=True)
+            from hsrcard.hsr import HonkaiCard
+
+            data_dict = self.data.model_dump(by_alias=True)
             data_dict["player"]["space_info"] = {}
-            data_hsrcard = StarRailApiDataV2.parse_raw(json.dumps(data_dict, ensure_ascii=False))
+            data_hsrcard = StarRailApiDataV2.model_validate_json(
+                json.dumps(data_dict, ensure_ascii=False)
+            )
 
             async with HonkaiCard(lang="cht") as card_creater:
                 result = await card_creater.creat(self.uid, data_hsrcard, index)

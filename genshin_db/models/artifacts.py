@@ -65,4 +65,4 @@ class Artifact(GenshinDbBase):
 
 
 class Artifacts(GenshinDbListBase[Artifact]):
-    __root__: List[Artifact]
+    pass

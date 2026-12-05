@@ -1,6 +1,6 @@
 from typing import List, Optional
 
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, field_validator
 
 from .base import GenshinDbBase, GenshinDbListBase
 
@@ -28,10 +28,11 @@ class Material(GenshinDbBase):
     version: Optional[str] = None
     """新增至遊戲當時的版本號碼"""
 
-    @validator("version", pre=True)
+    @field_validator("version", mode="before")
+    @classmethod
     def remove_empty_version(cls, v: str) -> Optional[str]:
         return None if v == "" else v
 
 
 class Materials(GenshinDbListBase[Material]):
-    __root__: List[Material]
+    pass

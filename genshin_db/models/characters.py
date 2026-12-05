@@ -1,6 +1,6 @@
 from typing import List, Optional
 
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, field_validator
 
 from ..api import API
 from .base import GenshinDbBase, GenshinDbListBase
@@ -69,11 +69,13 @@ class Character(GenshinDbBase):
     version: str
     """新增至遊戲當時的版本號碼"""
 
-    @validator("*", pre=True)
+    @field_validator("*", mode="before")
+    @classmethod
     def empty_string_to_none(cls, v):
         return None if v == "" else v
 
-    @validator("name", pre=True)
+    @field_validator("name", mode="before")
+    @classmethod
     def modify_traveller_name(cls, v: str) -> str:
         if v == "空" or v == "熒":
             return f"旅行者 ({v})"
@@ -81,4 +83,4 @@ class Character(GenshinDbBase):
 
 
 class Characters(GenshinDbListBase[Character]):
-    __root__: List[Character]
+    pass

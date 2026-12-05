@@ -45,4 +45,4 @@ class Food(GenshinDbBase):
 
 
 class Foods(GenshinDbListBase[Food]):
-    __root__: List[Food]
+    pass

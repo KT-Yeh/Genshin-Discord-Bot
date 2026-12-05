@@ -12,16 +12,16 @@ class GenshinAPIException(Exception):
 
     Attributes
     -----
-    origin: `genshin.GenshinException`
+    origin: `genshin.errors.GenshinException`
         從 genshin.py 拋出的例外
     message: `str`
         給機器人使用者的錯誤訊息
     """
 
-    origin: genshin.GenshinException
+    origin: genshin.errors.GenshinException
     message: str = ""
 
-    def __init__(self, exception: genshin.GenshinException, message: str) -> None:
+    def __init__(self, exception: genshin.errors.GenshinException, message: str) -> None:
         self.origin = exception
         self.message = message
         super().__init__(message)

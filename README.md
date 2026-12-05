@@ -154,6 +154,21 @@ Windows 右下角的鯨魚圖示打開 Docker Desktop 可以隨時管理機器�
 
 註3：若要在多個伺服器間使用，請在你機器人的私訊頻道內輸入 `$jsk sync`，並等待（約幾分鐘）Discord 將指令推送，稱為「全域同步」。
 
+#### 開發環境
+
+專案使用 Python 3.14 與 [uv](https://docs.astral.sh/uv/) 管理依賴。安裝 uv 後，在專案目錄執行：
+
+```powershell
+uv sync --group dev
+uv run python main.py
+```
+
+執行離線測試：
+
+```powershell
+uv run pytest
+```
+
 
 #### 從舊版 v1.2.1 版升級上來 (新安裝者不用看)
 

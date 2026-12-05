@@ -70,7 +70,7 @@ class Showcase:
             gshowcase = GenshinShowcase(self.uid, self.raw_data)
             await Database.insert_or_replace(gshowcase)
 
-        self.data = enkanetwork.EnkaNetworkResponse.parse_obj(self.raw_data)
+        self.data = enkanetwork.EnkaNetworkResponse.model_validate(self.raw_data)
 
     def get_player_overview_embed(self) -> discord.Embed:
         """取得玩家基本資料的嵌入訊息"""

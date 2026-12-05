@@ -17,6 +17,7 @@ async def get_client(
     *,
     game: genshin.Game = genshin.Game.GENSHIN,
     check_uid=True,
+    region: genshin.Region | None = None,
 ) -> genshin.Client:
     """設定並取得原神 API 的 Client
 
@@ -39,13 +40,17 @@ async def get_client(
     if check is False or user is None:
         raise UserDataNotFound(msg)
 
-    client = genshin.Client(lang="zh-tw")
+    uid = 0
+    cookie = user.cookie_default
+    client_region = region or genshin.Region.OVERSEAS
+    lang = "zh-tw"
     match game:
         case genshin.Game.GENSHIN:
             uid = user.uid_genshin or 0
             cookie = user.cookie_genshin or user.cookie_default
             if len(str(uid)) == 9 and str(uid)[0] in ["1", "2", "5"]:
-                client = genshin.Client(region=genshin.Region.CHINESE, lang="zh-cn")
+                client_region = genshin.Region.CHINESE
+                lang = "zh-cn"
         case genshin.Game.HONKAI:
             uid = user.uid_honkai3rd or 0
             cookie = user.cookie_honkai3rd or user.cookie_default
@@ -53,25 +58,23 @@ async def get_client(
             uid = user.uid_starrail or 0
             cookie = user.cookie_starrail or user.cookie_default
             if str(uid)[0] in ["1", "2", "5"]:
-                client = genshin.Client(region=genshin.Region.CHINESE, lang="zh-cn")
+                client_region = genshin.Region.CHINESE
+                lang = "zh-cn"
         case genshin.Game.ZZZ:
             uid = user.uid_zzz or 0
             cookie = user.cookie_zzz or user.cookie_default
-        case genshin.Game.THEMIS:
+        case genshin.Game.TOT:
             uid = 0
             cookie = user.cookie_themis or user.cookie_default
-        case genshin.Game.THEMIS_TW:
-            uid = 0
-            cookie = user.cookie_themis or user.cookie_default
-        case _:
-            uid = 0
-            cookie = user.cookie_default
 
-    client.set_cookies(cookie)
-    client.default_game = game
-    client.uid = uid
-    client.proxy = config.genshin_py_proxy_server
-    return client
+    return genshin.Client(
+        cookies=cookie,
+        game=game,
+        uid=uid or None,
+        region=client_region,
+        lang=lang,
+        proxy=config.genshin_py_proxy_server,
+    )
 
 
 @generalErrorHandler
@@ -117,14 +120,13 @@ async def set_cookie(user_id: int, cookie: str, games: Sequence[genshin.Game]) -
     """
     LOG.Info(f"設定 {LOG.User(user_id)} 的Cookie：{cookie}")
 
-    client = genshin.Client(lang="zh-tw")
-    client.set_cookies(cookie)
+    client = genshin.Client(cookies=cookie, lang="zh-tw")
 
     # 先以國際服 client 取得帳號資訊，若失敗則嘗試使用中國服 client
     try:
         accounts = await client.get_game_accounts()
     except genshin.errors.InvalidCookies:
-        client.region = genshin.Region.CHINESE
+        client = genshin.Client(cookies=cookie, region=genshin.Region.CHINESE, lang="zh-cn")
         accounts = await client.get_game_accounts()
     gs_accounts = [a for a in accounts if a.game == genshin.Game.GENSHIN]
     hk3_accounts = [a for a in accounts if a.game == genshin.Game.HONKAI]
@@ -166,7 +168,7 @@ async def set_cookie(user_id: int, cookie: str, games: Sequence[genshin.Game]) -
         if len(zzz_accounts) > 1:
             character_list.append(f"{len(zzz_accounts)}名絕區零角色")
 
-    if genshin.Game.THEMIS in games:
+    if genshin.Game.TOT in games:
         user.cookie_themis = cookie
 
     await Database.insert_or_replace(user)
@@ -266,11 +268,18 @@ async def claim_daily_reward(
         client = await get_client(user_id, game=genshin.Game.ZZZ, check_uid=False)
         result += await _claim_reward(user_id, client, genshin.Game.ZZZ)
     if has_themis:
-        client = await get_client(user_id, game=genshin.Game.THEMIS, check_uid=False)
-        result += await _claim_reward(user_id, client, genshin.Game.THEMIS)
+        client = await get_client(user_id, game=genshin.Game.TOT, check_uid=False)
+        result += await _claim_reward(user_id, client, genshin.Game.TOT)
     if has_themis_tw:
-        client = await get_client(user_id, game=genshin.Game.THEMIS_TW, check_uid=False)
-        result += await _claim_reward(user_id, client, genshin.Game.THEMIS_TW)
+        client = await get_client(
+            user_id,
+            game=genshin.Game.TOT,
+            check_uid=False,
+            region=genshin.Region.CHINESE,
+        )
+        result += await _claim_reward(
+            user_id, client, genshin.Game.TOT, game_name_override="未定事件簿(台)"
+        )
 
     return result
 
@@ -282,6 +291,7 @@ async def _claim_reward(
     is_geetest: bool = False,
     gt_challenge: Mapping[str, str] | None = None,
     retry: int = 5,
+    game_name_override: str | None = None,
 ) -> str:
     """遊戲簽到函式"""
     game_name = {
@@ -289,14 +299,14 @@ async def _claim_reward(
         genshin.Game.HONKAI: "崩壞3",
         genshin.Game.STARRAIL: "星穹鐵道",
         genshin.Game.ZZZ: "絕區零",
-        genshin.Game.THEMIS: "未定事件簿(國)",
-        genshin.Game.THEMIS_TW: "未定事件簿(台)",
+        genshin.Game.TOT: "未定事件簿(國)",
     }
+    display_game_name = game_name_override or game_name[game]
 
     try:
         reward = await client.claim_daily_reward(game=game, challenge=gt_challenge)
     except genshin.errors.AlreadyClaimed:
-        return f"{game_name[game]}今日獎勵已經領過了！"
+        return f"{display_game_name}今日獎勵已經領過了！"
     except genshin.errors.InvalidCookies:
         return "Cookie已失效，請從Hoyolab重新取得新Cookie。"
     except genshin.errors.DailyGeetestTriggered as exception:
@@ -308,27 +318,35 @@ async def _claim_reward(
         # 提示使用者可以設定圖形驗證
         if config.geetest_solver_url is not None:
             command_str = get_app_command_mention("daily每日簽到")
-            return f"{game_name[game]}簽到失敗：受到圖形驗證阻擋，請使用 {command_str} 指令選擇「設定圖形驗證」。"
+            return f"{display_game_name}簽到失敗：受到圖形驗證阻擋，請使用 {command_str} 指令選擇「設定圖形驗證」。"
         link: str = {
             genshin.Game.GENSHIN: "https://act.hoyolab.com/ys/event/signin-sea-v3/index.html?act_id=e202102251931481",
             genshin.Game.HONKAI: "https://act.hoyolab.com/bbs/event/signin-bh3/index.html?act_id=e202110291205111",
             genshin.Game.STARRAIL: "https://act.hoyolab.com/bbs/event/signin/hkrpg/index.html?act_id=e202303301540311",
             genshin.Game.ZZZ: "https://act.hoyolab.com/bbs/event/signin/zzz/index.html?act_id=e202406031448091",
         }.get(game, "")
-        return f"{game_name[game]}簽到失敗：受到圖形驗證阻擋，請到 [官網]({link}) 上手動簽到。"
+        return f"{display_game_name}簽到失敗：受到圖形驗證阻擋，請到 [官網]({link}) 上手動簽到。"
     except Exception as e:
         if isinstance(e, genshin.errors.GenshinException) and e.retcode == -10002:
-            return f"{game_name[game]}簽到失敗，目前登入的帳號未查詢到角色資料。"
+            return f"{display_game_name}簽到失敗，目前登入的帳號未查詢到角色資料。"
         if isinstance(e, genshin.errors.GenshinException) and e.retcode == 50000:
-            return f"{game_name[game]}請求失敗，請稍後重試。"
+            return f"{display_game_name}請求失敗，請稍後重試。"
 
         LOG.FuncExceptionLog(user_id, "claimDailyReward", e)
         if retry > 0:
             await asyncio.sleep(1)
-            return await _claim_reward(user_id, client, game, is_geetest, gt_challenge, retry - 1)
+            return await _claim_reward(
+                user_id,
+                client,
+                game,
+                is_geetest,
+                gt_challenge,
+                retry - 1,
+                game_name_override,
+            )
 
-        LOG.Error(f"{LOG.User(user_id)} {game_name[game]}簽到失敗")
+        LOG.Error(f"{LOG.User(user_id)} {display_game_name}簽到失敗")
         sentry_sdk.capture_exception(e)
-        return f"{game_name[game]}簽到失敗：{e}。"
+        return f"{display_game_name}簽到失敗：{e}。"
     else:
-        return f"{game_name[game]}今日簽到成功，獲得 {reward.amount}x {reward.name}！"
+        return f"{display_game_name}今日簽到成功，獲得 {reward.amount}x {reward.name}！"

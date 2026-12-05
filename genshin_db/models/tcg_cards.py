@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, field_validator
 
 from ..api import API
 from .base import GenshinDbBase, GenshinDbListBase
@@ -50,9 +50,10 @@ class CharacterCard(GenshinDbBase):
     version: str
     """此卡牌加入遊戲時，當時的遊戲版本號碼"""
 
-    @validator("story_text", pre=True)
-    def remove_gender_tag(cls, v: str) -> str:
-        return v.replace("{F#妳}{M#你}", "你")
+    @field_validator("story_text", mode="before")
+    @classmethod
+    def remove_gender_tag(cls, v: str | None) -> str | None:
+        return v.replace("{F#妳}{M#你}", "你") if v is not None else None
 
     @property
     def image_url(self) -> str:
@@ -60,7 +61,7 @@ class CharacterCard(GenshinDbBase):
 
 
 class CharacterCards(GenshinDbListBase[CharacterCard]):
-    __root__: list[CharacterCard]
+    pass
 
 
 class ActionCard(GenshinDbBase):
@@ -81,9 +82,10 @@ class ActionCard(GenshinDbBase):
     version: str
     """此卡牌加入遊戲時，當時的遊戲版本號碼"""
 
-    @validator("story_text", pre=True)
-    def remove_gender_tag(cls, v: str) -> str:
-        return v.replace("{F#妳}{M#你}", "你")
+    @field_validator("story_text", mode="before")
+    @classmethod
+    def remove_gender_tag(cls, v: str | None) -> str | None:
+        return v.replace("{F#妳}{M#你}", "你") if v is not None else None
 
     @property
     def image_url(self) -> str:
@@ -91,7 +93,7 @@ class ActionCard(GenshinDbBase):
 
 
 class ActionCards(GenshinDbListBase[ActionCard]):
-    __root__: list[ActionCard]
+    pass
 
 
 class Summon(GenshinDbBase):
@@ -112,7 +114,7 @@ class Summon(GenshinDbBase):
 
 
 class Summons(GenshinDbListBase[Summon]):
-    __root__: list[Summon]
+    pass
 
 
 class TCGCards:
@@ -123,9 +125,9 @@ class TCGCards:
     summons: Summons
 
     def __init__(self, action_cards, character_cards, summons) -> None:
-        self.actions = ActionCards.parse_obj(action_cards)
-        self.characters = CharacterCards.parse_obj(character_cards)
-        self.summons = Summons.parse_obj(summons)
+        self.actions = ActionCards.model_validate(action_cards)
+        self.characters = CharacterCards.model_validate(character_cards)
+        self.summons = Summons.model_validate(summons)
 
     @property
     def list(self) -> list[ActionCard | CharacterCard | Summon]:

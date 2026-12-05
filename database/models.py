@@ -111,7 +111,7 @@ class GenshinScheduleNotes(Base):
     discord_channel_id: Mapped[int]
     """發送通知訊息的 Discord 頻道的 ID"""
     next_check_time: Mapped[datetime.datetime | None] = mapped_column(
-        insert_default=sqlalchemy.func.now(), default=None
+        server_default=sqlalchemy.func.now(), default=None
     )
     """下次檢查的時間，當檢查時超過此時間才會對 Hoyolab 請求資料"""
 
@@ -165,14 +165,14 @@ class GenshinSpiralAbyss(Base):
         self.discord_id = discord_id
         self.season = season
 
-        json_str = abyss.json(by_alias=True)
+        json_str = abyss.model_dump_json(by_alias=True)
         self._abyss_raw_data = zlib.compress(json_str.encode("utf-8"), level=5)
 
         if characters is not None:
             # 將 genshin.py 的角色資料轉換為自定義的 dataclass，以減少資料大小
             # 然後轉換成 json -> byte -> 壓縮 -> 保存
             _characters = [spiral_abyss.CharacterData.from_orm(c) for c in characters]
-            json_str = ",".join([c.json() for c in _characters])
+            json_str = ",".join([c.model_dump_json() for c in _characters])
             json_str = "[" + json_str + "]"
             self._characters_raw_data = zlib.compress(json_str.encode("utf-8"), level=5)
 
@@ -180,7 +180,7 @@ class GenshinSpiralAbyss(Base):
     def abyss(self) -> genshin.models.SpiralAbyss:
         """genshin.py 深境螺旋資料"""
         data = zlib.decompress(self._abyss_raw_data).decode("utf-8")
-        return genshin.models.SpiralAbyss.parse_raw(data)
+        return genshin.models.SpiralAbyss.model_validate_json(data)
 
     @property
     def characters(self) -> list[spiral_abyss.CharacterData] | None:
@@ -189,7 +189,7 @@ class GenshinSpiralAbyss(Base):
             return None
         data = zlib.decompress(self._characters_raw_data).decode("utf-8")
         listobj: list = json.loads(data)
-        return [spiral_abyss.CharacterData.parse_obj(c) for c in listobj]
+        return [spiral_abyss.CharacterData.model_validate(c) for c in listobj]
 
 
 class GenshinShowcase(Base):
@@ -234,7 +234,7 @@ class StarrailScheduleNotes(Base):
     discord_channel_id: Mapped[int]
     """發送通知訊息的 Discord 頻道的 ID"""
     next_check_time: Mapped[datetime.datetime | None] = mapped_column(
-        insert_default=sqlalchemy.func.now(), default=None
+        server_default=sqlalchemy.func.now(), default=None
     )
     """下次檢查的時間，當檢查時超過此時間才會對 Hoyolab 請求資料"""
 
@@ -274,7 +274,7 @@ class StarrailForgottenHall(Base):
         data: `genshin.models.StarRailChallenge`
             genshin.py 忘卻之庭資料。
         """
-        json_str = data.json(by_alias=True, ensure_ascii=False)
+        json_str = data.model_dump_json(by_alias=True, ensure_ascii=False)
         self.discord_id = discord_id
         self.season = season
         self._raw_data = zlib.compress(json_str.encode("utf-8"), level=5)
@@ -283,7 +283,7 @@ class StarrailForgottenHall(Base):
     def data(self) -> genshin.models.StarRailChallenge:
         """genshin.py 忘卻之庭資料"""
         data = zlib.decompress(self._raw_data).decode("utf-8")
-        return genshin.models.StarRailChallenge.parse_raw(data)
+        return genshin.models.StarRailChallenge.model_validate_json(data)
 
 
 class StarrailPureFiction(Base):
@@ -310,7 +310,7 @@ class StarrailPureFiction(Base):
         data: `genshin.models.StarRailPureFiction`
             genshin.py 虛構敘事資料。
         """
-        json_str = data.json(by_alias=True, ensure_ascii=False)
+        json_str = data.model_dump_json(by_alias=True, ensure_ascii=False)
         self.discord_id = discord_id
         self.season = season
         self._raw_data = zlib.compress(json_str.encode("utf-8"), level=5)
@@ -319,7 +319,7 @@ class StarrailPureFiction(Base):
     def data(self) -> genshin.models.StarRailPureFiction:
         """genshin.py 虛構敘事資料"""
         data = zlib.decompress(self._raw_data).decode("utf-8")
-        return genshin.models.StarRailPureFiction.parse_raw(data)
+        return genshin.models.StarRailPureFiction.model_validate_json(data)
 
 
 class StarrailShowcase(Base):
@@ -342,7 +342,7 @@ class StarrailShowcase(Base):
         data: `StarrailInfoParsed`
             Mihomo API 資料。
         """
-        json_str = data.json(by_alias=True)
+        json_str = data.model_dump_json(by_alias=True)
         self.uid = uid
         self._raw_data = zlib.compress(json_str.encode("utf-8"), level=5)
 
@@ -350,7 +350,7 @@ class StarrailShowcase(Base):
     def data(self) -> StarrailInfoParsed:
         """Mihomo API 資料"""
         data = zlib.decompress(self._raw_data).decode("utf-8")
-        return StarrailInfoParsed.parse_raw(data)
+        return StarrailInfoParsed.model_validate_json(data)
 
 
 class ZZZScheduleNotes(Base):
@@ -363,7 +363,7 @@ class ZZZScheduleNotes(Base):
     discord_channel_id: Mapped[int]
     """發送通知訊息的 Discord 頻道的 ID"""
     next_check_time: Mapped[datetime.datetime | None] = mapped_column(
-        insert_default=sqlalchemy.func.now(), default=None
+        server_default=sqlalchemy.func.now(), default=None
     )
     """下次檢查的時間，當檢查時超過此時間才會對 Hoyolab 請求資料"""
 

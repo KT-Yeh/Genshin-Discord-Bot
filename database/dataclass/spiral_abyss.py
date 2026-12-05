@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class Weapon(BaseModel):
@@ -21,8 +21,7 @@ class Weapon(BaseModel):
     refinement: int
     """武器精煉"""
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class Artifact(BaseModel):
@@ -45,8 +44,7 @@ class Artifact(BaseModel):
     level: int
     """聖遺物等級"""
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class CharacterData(BaseModel):
@@ -81,5 +79,4 @@ class CharacterData(BaseModel):
     artifacts: list[Artifact] | None = None
     """角色裝備的聖遺物"""
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)

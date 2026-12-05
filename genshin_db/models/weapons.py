@@ -95,4 +95,4 @@ class Weapon(GenshinDbBase):
 
 
 class Weapons(GenshinDbListBase[Weapon]):
-    __root__: List[Weapon]
+    pass

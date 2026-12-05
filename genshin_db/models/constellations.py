@@ -1,5 +1,3 @@
-from typing import List
-
 from pydantic import BaseModel
 
 from .base import GenshinDbBase, GenshinDbListBase
@@ -23,4 +21,4 @@ class Constellation(GenshinDbBase):
 
 
 class Constellations(GenshinDbListBase[Constellation]):
-    __root__: List[Constellation]
+    pass

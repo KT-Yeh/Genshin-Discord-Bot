@@ -81,4 +81,4 @@ class Talent(GenshinDbBase):
 
 
 class Talents(GenshinDbListBase[Talent]):
-    __root__: List[Talent]
+    pass
