@@ -16,6 +16,17 @@ from .common import draw_avatar, draw_text
 __all__ = ["draw_abyss_card", "draw_exploration_card", "draw_record_card"]
 
 
+async def _fetch_image(session: aiohttp.ClientSession, url: str) -> bytes | None:
+    """下載遠端圖片；CDN 無法連線時讓呼叫端繼續使用不含頭像的卡片。"""
+    try:
+        async with session.get(url) as resp:
+            if resp.status == 200:
+                return await resp.read()
+    except (aiohttp.ClientError, TimeoutError):
+        return None
+    return None
+
+
 def draw_rounded_rect(img: Image.Image, pos: tuple[float, float, float, float], **kwargs):
     """畫半透明圓角矩形"""
     transparent = Image.new("RGBA", img.size, 0)
@@ -246,16 +257,12 @@ async def draw_character(
             except Exception:
                 pass
             else:
-                async with session.get(enka_cdn) as resp:
-                    if resp.status == 200:
-                        avatar_img = await resp.read()
+                avatar_img = await _fetch_image(session, enka_cdn)
             # 當從 Enkanetwork CDN 取得圖片失敗時改用 Ambr
             if avatar_img is None:
                 icon_name = character.icon.split("/")[-1]  # UI_AvatarIcon_XXXX.png
                 ambr_url = "https://api.ambr.top/assets/UI/" + icon_name
-                async with session.get(ambr_url) as resp:
-                    if resp.status == 200:
-                        avatar_img = await resp.read()
+                avatar_img = await _fetch_image(session, ambr_url)
         if avatar_img is None:
             return
         else:
