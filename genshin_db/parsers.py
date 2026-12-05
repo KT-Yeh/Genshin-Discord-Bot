@@ -248,7 +248,8 @@ class MaterialParser:
     def parse_material(cls, material: Material) -> discord.Embed:
         """解析物品內容，傳回 discord.Embed"""
         embed = EmbedTemplate.normal(material.description, title=material.name)
-        embed.set_thumbnail(url=API.get_image_url(material.images.icon))
+        if material.images.icon is not None:
+            embed.set_thumbnail(url=API.get_image_url(material.images.icon))
 
         embed.add_field(
             name="屬性",

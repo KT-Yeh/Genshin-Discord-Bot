@@ -1,6 +1,6 @@
 from typing import List, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from .base import GenshinDbBase, GenshinDbListBase
 
@@ -79,6 +79,11 @@ class Talent(GenshinDbBase):
     """升級天賦花費素材"""
     version: str
 
+    @field_validator("combatsp", "passive3", mode="before")
+    @classmethod
+    def empty_optional_to_none(cls, value):
+        return None if value == {} else value
+
 
 class Talents(GenshinDbListBase[Talent]):
-    __root__: List[Talent]
+    pass

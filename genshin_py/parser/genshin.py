@@ -5,6 +5,7 @@ import genshin
 
 from database import Database, User
 from utility import emoji, get_day_of_week, get_server_name
+from .common import get_genshin_character_name
 
 
 def parse_genshin_abyss_overview(abyss: genshin.models.SpiralAbyss) -> discord.Embed:
@@ -32,7 +33,7 @@ def parse_genshin_abyss_overview(abyss: genshin.models.SpiralAbyss) -> discord.E
     )
 
     def get_character_rank(c: Sequence[genshin.models.AbyssRankCharacter]):
-        return " " if len(c) == 0 else f"{c[0].name}：{c[0].value}"
+        return " " if len(c) == 0 else f"{get_genshin_character_name(c[0].id, c[0].name)}：{c[0].value}"
 
     result.add_field(
         name=f'最深抵達：{abyss.max_floor}　戰鬥次數：{"👑 (12)" if crowned else abyss.total_battles}　★：{abyss.total_stars}',
@@ -59,12 +60,15 @@ def parse_genshin_abyss_chamber(chamber: genshin.models.Chamber) -> str:
     chara_list: list[list[str]] = [[], []]  # 分成上下半間
     for i, battle in enumerate(chamber.battles):
         for chara in battle.characters:
-            chara_list[i].append(chara.name)
+            chara_list[i].append(get_genshin_character_name(chara.id, chara.name))
     return f'{".".join(chara_list[0])} ／\n{".".join(chara_list[1])}'
 
 
 def parse_genshin_character(character: genshin.models.Character) -> discord.Embed:
-    """解析角色，包含命座、等級、好感、武器、聖遺物
+    """解析目前 API 提供的角色等級、好感與武器資料。
+
+    Chronicle API 的角色模型不包含命座名稱或聖遺物清單；若其他資料來源
+    提供這些欄位，仍會一併顯示。
 
     ------
     Parameters
@@ -85,7 +89,7 @@ def parse_genshin_character(character: genshin.models.Character) -> discord.Embe
     embed = discord.Embed(color=color.get(character.element.lower()))
     embed.set_thumbnail(url=character.icon)
     embed.add_field(
-        name=f"★{character.rarity} {character.name}",
+        name=f"★{character.rarity} {get_genshin_character_name(character.id, character.name)}",
         inline=True,
         value=f"命座：{character.constellation}\n等級：Lv. {character.level}\n好感：Lv. {character.friendship}",
     )
@@ -97,22 +101,25 @@ def parse_genshin_character(character: genshin.models.Character) -> discord.Embe
         value=f"精煉：{weapon.refinement} 階\n等級：Lv. {weapon.level}",
     )
 
-    if character.constellation > 0:
+    constellations = getattr(character, "constellations", ())
+    if constellations:
         number = {1: "一", 2: "二", 3: "三", 4: "四", 5: "五", 6: "六"}
         msg = "\n".join(
             [
                 f"第{number[constella.pos]}層：{constella.name}"
-                for constella in character.constellations
+                for constella in constellations
                 if constella.activated
             ]
         )
-        embed.add_field(name="命之座", inline=False, value=msg)
+        if msg:
+            embed.add_field(name="命之座", inline=False, value=msg)
 
-    if len(character.artifacts) > 0:
+    artifacts = getattr(character, "artifacts", ())
+    if artifacts:
         msg = "\n".join(
             [
                 f"{artifact.pos_name}：{artifact.name} ({artifact.set.name})"
-                for artifact in character.artifacts
+                for artifact in artifacts
             ]
         )
         embed.add_field(name="聖遺物", inline=False, value=msg)

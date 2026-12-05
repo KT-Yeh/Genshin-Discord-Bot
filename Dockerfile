@@ -1,21 +1,23 @@
-FROM python:3.10-slim-bullseye as builder
+FROM python:3.14-slim-bookworm AS builder
+
+COPY --from=ghcr.io/astral-sh/uv:0.11.19 /uv /uvx /bin/
 
 WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY pyproject.toml uv.lock ./
+RUN UV_PROJECT_ENVIRONMENT=/app/.venv uv sync --locked --no-dev --no-install-project
 
 COPY . .
 
-RUN set -xe; \
-    apt-get update; \
-    apt-get -y install git build-essential; \
-    pip3 install --upgrade pip; \
-    pip3 install pipenv==2023.6.26; \
-    pipenv install --system --deploy
-
-FROM python:3.10-slim-bullseye
+FROM python:3.14-slim-bookworm
 
 WORKDIR /app
 
-COPY --from=builder /app .
-COPY --from=builder /usr/local/lib/python3.10/site-packages /usr/local/lib/python3.10/site-packages
+COPY --from=builder /app /app
+ENV PATH="/app/.venv/bin:${PATH}"
 
-CMD [ "bash", "start.sh" ]
+CMD ["bash", "start.sh"]

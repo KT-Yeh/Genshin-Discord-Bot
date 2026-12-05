@@ -4,6 +4,7 @@ from typing import Sequence, Tuple
 import genshin
 
 from database import GenshinSpiralAbyss
+from database.dataclass.spiral_abyss import normalize_abyss_datetime_strings
 
 from ..errors_decorator import generalErrorHandler
 from .common import get_client
@@ -48,13 +49,23 @@ async def get_genshin_spiral_abyss(user_id: int, previous: bool = False) -> Gens
         await client.get_partial_genshin_user(client.uid or 0)  # refresh user data
     except Exception:
         pass
-    abyss, characters = await asyncio.gather(
-        client.get_genshin_spiral_abyss(client.uid or 0, previous=previous),
+    abyss_data, characters = await asyncio.gather(
+        client.get_genshin_spiral_abyss(client.uid or 0, previous=previous, raw=True),
         client.get_genshin_characters(client.uid or 0),
         return_exceptions=True,
     )
-    if isinstance(abyss, BaseException):
-        raise abyss
+    if isinstance(abyss_data, BaseException):
+        raise abyss_data
+    # genshin.py's SpiralAbyss timestamp parser expects Unix timestamps, while the API now sends ISO-8601 strings.
+    abyss_data = client._add_timezone_to_data(
+        abyss_data,
+        ("start_time", "end_time", "timestamp"),
+        game=genshin.Game.GENSHIN,
+        uid=client.uid,
+    )
+    abyss = genshin.models.SpiralAbyss.model_validate(
+        normalize_abyss_datetime_strings(abyss_data)
+    )
     if isinstance(characters, BaseException):
         return GenshinSpiralAbyss(user_id, abyss.season, abyss, None)
     return GenshinSpiralAbyss(user_id, abyss.season, abyss, characters)
@@ -77,7 +88,7 @@ async def get_genshin_traveler_diary(user_id: int, month: int) -> genshin.models
         查詢結果
     """
     client = await get_client(user_id)
-    diary = await client.get_diary(client.uid, month=month)
+    diary = await client.get_genshin_diary(client.uid, month=month)
     return diary
 
 

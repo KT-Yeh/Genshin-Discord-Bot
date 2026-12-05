@@ -4,9 +4,9 @@ from pathlib import Path
 from typing import Sequence
 
 import aiohttp
-import enkanetwork
 import genshin
 from PIL import Image, ImageDraw
+from genshin.models.genshin import constants
 
 from database.dataclass import spiral_abyss
 from utility import get_server_name
@@ -14,6 +14,32 @@ from utility import get_server_name
 from .common import draw_avatar, draw_text
 
 __all__ = ["draw_abyss_card", "draw_exploration_card", "draw_record_card"]
+
+
+async def _fetch_image(session: aiohttp.ClientSession, url: str) -> bytes | None:
+    """下載遠端圖片；CDN 無法連線時讓呼叫端繼續使用不含頭像的卡片。"""
+    try:
+        async with session.get(url) as resp:
+            if resp.status == 200:
+                return await resp.read()
+    except (aiohttp.ClientError, TimeoutError):
+        return None
+    return None
+
+
+def _character_icon_urls(character_id: int, fallback_icon_url: str = "") -> tuple[str, str]:
+    """Build CDN URLs using genshin.py's localized canonical icon metadata."""
+    localized = constants.CHARACTER_NAMES.get("zh-tw", {}).get(character_id)
+    icon_name = localized.icon_name if localized else fallback_icon_url.rsplit("/", 1)[-1]
+    icon_name = icon_name.split("?", 1)[0]
+    if icon_name.startswith("UI_AvatarIcon_"):
+        icon_name = icon_name.removeprefix("UI_AvatarIcon_")
+    icon_name = icon_name.removesuffix(".png")
+    filename = f"UI_AvatarIcon_{icon_name}.png"
+    return (
+        f"https://enka.network/ui/{filename}",
+        f"https://api.ambr.top/assets/UI/{filename}",
+    )
 
 
 def draw_rounded_rect(img: Image.Image, pos: tuple[float, float, float, float], **kwargs):
@@ -240,22 +266,12 @@ async def draw_character(
     if avatar_file.exists() is False:
         avatar_img: bytes | None = None
         async with aiohttp.ClientSession() as session:
-            # 嘗試從 Enkanetwork CDN 取得圖片
-            try:
-                enka_cdn = enkanetwork.Assets.character(character.id).images.icon.url  # type: ignore
-            except Exception:
-                pass
-            else:
-                async with session.get(enka_cdn) as resp:
-                    if resp.status == 200:
-                        avatar_img = await resp.read()
-            # 當從 Enkanetwork CDN 取得圖片失敗時改用 Ambr
+            enka_url, ambr_url = _character_icon_urls(character.id, character.icon)
+            # genshin.py 已提供角色 icon 名稱；直接查 Enka CDN 不受本機舊資產表影響。
+            avatar_img = await _fetch_image(session, enka_url)
+            # Enka 圖片不可用時改用 Ambr。
             if avatar_img is None:
-                icon_name = character.icon.split("/")[-1]  # UI_AvatarIcon_XXXX.png
-                ambr_url = "https://api.ambr.top/assets/UI/" + icon_name
-                async with session.get(ambr_url) as resp:
-                    if resp.status == 200:
-                        avatar_img = await resp.read()
+                avatar_img = await _fetch_image(session, ambr_url)
         if avatar_img is None:
             return
         else:
