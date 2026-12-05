@@ -1,5 +1,7 @@
 import asyncio
-from typing import Sequence, Tuple
+import datetime
+from collections.abc import Mapping
+from typing import Any, Sequence, Tuple
 
 import genshin
 
@@ -7,6 +9,34 @@ from database import GenshinSpiralAbyss
 
 from ..errors_decorator import generalErrorHandler
 from .common import get_client
+
+
+_ABYSS_DATETIME_KEYS = {"start_time", "end_time", "timestamp"}
+
+
+def _normalize_abyss_datetime_strings(value: Any, key: str | None = None) -> Any:
+    if key in _ABYSS_DATETIME_KEYS and isinstance(value, str) and not value.isdecimal():
+        try:
+            parsed = datetime.datetime.fromisoformat(value)
+        except ValueError:
+            return value
+
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=datetime.timezone.utc)
+        offset = parsed.utcoffset() or datetime.timedelta(0)
+        return {
+            "timestamp": int(parsed.timestamp()),
+            "tzinfo": offset.total_seconds() / 3600,
+        }
+
+    if isinstance(value, Mapping):
+        return {
+            item_key: _normalize_abyss_datetime_strings(item, item_key)
+            for item_key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [_normalize_abyss_datetime_strings(item) for item in value]
+    return value
 
 
 @generalErrorHandler
@@ -48,13 +78,23 @@ async def get_genshin_spiral_abyss(user_id: int, previous: bool = False) -> Gens
         await client.get_partial_genshin_user(client.uid or 0)  # refresh user data
     except Exception:
         pass
-    abyss, characters = await asyncio.gather(
-        client.get_genshin_spiral_abyss(client.uid or 0, previous=previous),
+    abyss_data, characters = await asyncio.gather(
+        client.get_genshin_spiral_abyss(client.uid or 0, previous=previous, raw=True),
         client.get_genshin_characters(client.uid or 0),
         return_exceptions=True,
     )
-    if isinstance(abyss, BaseException):
-        raise abyss
+    if isinstance(abyss_data, BaseException):
+        raise abyss_data
+    # genshin.py's SpiralAbyss timestamp parser expects Unix timestamps, while the API now sends ISO-8601 strings.
+    abyss_data = client._add_timezone_to_data(
+        abyss_data,
+        ("start_time", "end_time", "timestamp"),
+        game=genshin.Game.GENSHIN,
+        uid=client.uid,
+    )
+    abyss = genshin.models.SpiralAbyss.model_validate(
+        _normalize_abyss_datetime_strings(abyss_data)
+    )
     if isinstance(characters, BaseException):
         return GenshinSpiralAbyss(user_id, abyss.season, abyss, None)
     return GenshinSpiralAbyss(user_id, abyss.season, abyss, characters)
