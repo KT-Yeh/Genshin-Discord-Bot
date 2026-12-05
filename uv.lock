@@ -313,7 +313,7 @@ wheels = [
 [[package]]
 name = "enkanetwork-py"
 version = "1.4.4"
-source = { git = "https://github.com/KT-Yeh/EnkaNetwork.py?branch=develop#974b59f3605e58d0cc21287f42f90345d9bb72b4" }
+source = { git = "https://github.com/KT-Yeh/EnkaNetwork.py?branch=codex%2Fassets-sync-hardening#78c6bde7f270dbe8ad8e25c51fc51dff3cc66cbc" }
 dependencies = [
     { name = "aiohttp" },
     { name = "cachetools" },
@@ -416,7 +416,7 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.17" },
     { name = "beautifulsoup4", specifier = ">=4.13" },
     { name = "discord-py", specifier = ">=2.7.1" },
-    { name = "enkanetwork-py", git = "https://github.com/KT-Yeh/EnkaNetwork.py?branch=develop" },
+    { name = "enkanetwork-py", git = "https://github.com/KT-Yeh/EnkaNetwork.py?branch=codex%2Fassets-sync-hardening" },
     { name = "genshin", extras = ["socks-proxy"], git = "https://github.com/seriaati/genshin.py?tag=v1.7.33" },
     { name = "honkairail", specifier = ">=1.1" },
     { name = "hsrcard", git = "https://github.com/KT-Yeh/HSRCard.git?rev=771e767" },

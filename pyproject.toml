@@ -38,7 +38,7 @@ package = false
 
 [tool.uv.sources]
 genshin = { git = "https://github.com/seriaati/genshin.py", tag = "v1.7.33" }
-"enkanetwork.py" = { git = "https://github.com/KT-Yeh/EnkaNetwork.py", branch = "develop" }
+"enkanetwork.py" = { git = "https://github.com/KT-Yeh/EnkaNetwork.py", branch = "codex/assets-sync-hardening" }
 hsrcard = { git = "https://github.com/KT-Yeh/HSRCard.git", rev = "771e767" }
 mihomo = { git = "https://github.com/KT-Yeh/mihomo.git", branch = "main" }
 
