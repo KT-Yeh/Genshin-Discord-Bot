@@ -170,7 +170,7 @@ BOT_LIVE_API_DISCORD_ID=123456789012345678
 BOT_LIVE_API_GAME=genshin
 ```
 
-`BOT_LIVE_API_GAME` 可設為 `genshin`、`starrail` 或 `zzz`，預設為 `genshin`。執行 `uv run --locked pytest` 時會透過 bot 的 API wrapper 呼叫所選遊戲的查詢 API，檢查回傳結果；不會啟動 Discord bot，也不會執行簽到、兌換或其他會改變遊戲帳號狀態的操作。API wrapper 會像一般查詢一樣更新本機資料庫的最後使用時間。
+`BOT_LIVE_API_GAME` 可設為 `genshin`、`starrail` 或 `zzz`，預設為 `genshin`。執行 `uv run --locked pytest` 時會抓取並解析最新 GenshinDB 資料，再透過 bot 的 API wrapper 呼叫所選遊戲的查詢 API，檢查回傳結果；不會啟動 Discord bot，也不會執行簽到、兌換或其他會改變遊戲帳號狀態的操作。API wrapper 會像一般查詢一樣更新本機資料庫的最後使用時間。
 
 只執行離線測試（例如在 CI 使用）：
 

@@ -3,6 +3,7 @@ from collections.abc import Sequence
 
 import pytest
 
+import genshin_db
 import genshin_py
 from utility import config
 
@@ -17,6 +18,20 @@ async def _query(name: str, request):
         pytest.fail(f"Live API query '{name}' failed ({type(error).__name__}).", pytrace=False)
     assert result is not None, f"Live API query '{name}' returned no result."
     return result
+
+
+async def test_live_genshin_db_datasets_parse() -> None:
+    try:
+        data = await genshin_db.fetch_all()
+    except Exception as error:
+        pytest.fail(
+            f"Live GenshinDB data failed validation ({type(error).__name__}).", pytrace=False
+        )
+
+    assert data.tcg_cards.list
+    assert data.characters.list
+    assert data.materials.list
+    assert data.weapons.list
 
 
 async def test_read_only_queries_return_live_results() -> None:

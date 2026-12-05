@@ -6,7 +6,7 @@ from .base import GenshinDbBase, GenshinDbListBase
 
 
 class Images(BaseModel):
-    icon: str = Field(alias="filename_icon")
+    icon: str | None = Field(default=None, alias="filename_icon")
 
 
 class Material(GenshinDbBase):

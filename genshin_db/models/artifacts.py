@@ -14,10 +14,10 @@ class PartDetail(BaseModel):
 
 
 class Images(BaseModel):
-    filename_flower: Optional[str]
-    filename_plume: Optional[str]
-    filename_sands: Optional[str]
-    filename_goblet: Optional[str]
+    filename_flower: Optional[str] = None
+    filename_plume: Optional[str] = None
+    filename_sands: Optional[str] = None
+    filename_goblet: Optional[str] = None
     filename_circlet: str
 
     @property

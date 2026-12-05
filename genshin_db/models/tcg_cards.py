@@ -38,12 +38,12 @@ class CharacterCard(GenshinDbBase):
     id: int
     name: str
     hp: int
-    max_energy: int = Field(alias="maxenergy")
+    max_energy: int | None = Field(default=None, alias="maxenergy")
     tags: list[str] = Field(alias="tagstext")
     """含有元素屬性、武器、陣營"""
-    story_title: str | None = Field(alias="storytitle")
-    story_text: str | None = Field(alias="storytext")
-    source: str | None
+    story_title: str | None = Field(default=None, alias="storytitle")
+    story_text: str | None = Field(default=None, alias="storytext")
+    source: str | None = None
     """獲取此卡牌的來源方式"""
     talents: list[Talent] = Field(alias="skills")
     images: Images
@@ -73,9 +73,9 @@ class ActionCard(GenshinDbBase):
     """卡牌類型 (裝備牌、事件牌、支援牌)"""
     tags: list[str] = Field(alias="tagstext")
     effect: str = Field(alias="description")
-    story_title: str | None = Field(alias="storytitle")
-    story_text: str | None = Field(alias="storytext")
-    source: str | None
+    story_title: str | None = Field(default=None, alias="storytitle")
+    story_text: str | None = Field(default=None, alias="storytext")
+    source: str | None = None
     """獲取此卡牌的來源方式"""
     costs: list[DiceCost] = Field(alias="playcost")
     images: Images

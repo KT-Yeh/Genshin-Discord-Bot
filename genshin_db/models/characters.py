@@ -16,7 +16,7 @@ class CharacterVoice(BaseModel):
 
 class AscendItem(BaseModel):
     name: str
-    count: int
+    count: int | None = None
 
 
 class AscendCosts(BaseModel):
