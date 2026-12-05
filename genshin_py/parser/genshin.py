@@ -65,7 +65,10 @@ def parse_genshin_abyss_chamber(chamber: genshin.models.Chamber) -> str:
 
 
 def parse_genshin_character(character: genshin.models.Character) -> discord.Embed:
-    """解析角色，包含命座、等級、好感、武器、聖遺物
+    """解析目前 API 提供的角色等級、好感與武器資料。
+
+    Chronicle API 的角色模型不包含命座名稱或聖遺物清單；若其他資料來源
+    提供這些欄位，仍會一併顯示。
 
     ------
     Parameters
@@ -98,22 +101,25 @@ def parse_genshin_character(character: genshin.models.Character) -> discord.Embe
         value=f"精煉：{weapon.refinement} 階\n等級：Lv. {weapon.level}",
     )
 
-    if character.constellation > 0:
+    constellations = getattr(character, "constellations", ())
+    if constellations:
         number = {1: "一", 2: "二", 3: "三", 4: "四", 5: "五", 6: "六"}
         msg = "\n".join(
             [
                 f"第{number[constella.pos]}層：{constella.name}"
-                for constella in character.constellations
+                for constella in constellations
                 if constella.activated
             ]
         )
-        embed.add_field(name="命之座", inline=False, value=msg)
+        if msg:
+            embed.add_field(name="命之座", inline=False, value=msg)
 
-    if len(character.artifacts) > 0:
+    artifacts = getattr(character, "artifacts", ())
+    if artifacts:
         msg = "\n".join(
             [
                 f"{artifact.pos_name}：{artifact.name} ({artifact.set.name})"
-                for artifact in character.artifacts
+                for artifact in artifacts
             ]
         )
         embed.add_field(name="聖遺物", inline=False, value=msg)

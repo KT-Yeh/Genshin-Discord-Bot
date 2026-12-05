@@ -80,6 +80,9 @@ async def test_read_only_queries_return_live_results() -> None:
         await _query("Genshin notes", genshin_py.get_genshin_notes(user_id))
         characters = await _query("Genshin characters", genshin_py.get_genshin_characters(user_id))
         assert isinstance(characters, Sequence)
+        assert characters
+        for character in characters:
+            assert genshin_py.parse_genshin_character(character).fields
         await _run_live_abyss_ui(user_id)
         await _query("Genshin diary", genshin_py.get_genshin_traveler_diary(user_id, month))
         uid, stats = await _query(
