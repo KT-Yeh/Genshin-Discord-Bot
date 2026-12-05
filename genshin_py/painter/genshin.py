@@ -6,6 +6,7 @@ from typing import Sequence
 import aiohttp
 import genshin
 from PIL import Image, ImageDraw
+from genshin.models.genshin import constants
 
 from database.dataclass import spiral_abyss
 from utility import get_server_name
@@ -26,12 +27,18 @@ async def _fetch_image(session: aiohttp.ClientSession, url: str) -> bytes | None
     return None
 
 
-def _character_icon_urls(icon_url: str) -> tuple[str, str]:
-    """Build Enka and Ambr CDN URLs from the icon URL supplied by genshin.py."""
-    icon_name = icon_url.rsplit("/", 1)[-1].split("?", 1)[0]
+def _character_icon_urls(character_id: int, fallback_icon_url: str = "") -> tuple[str, str]:
+    """Build CDN URLs using genshin.py's localized canonical icon metadata."""
+    localized = constants.CHARACTER_NAMES.get("zh-tw", {}).get(character_id)
+    icon_name = localized.icon_name if localized else fallback_icon_url.rsplit("/", 1)[-1]
+    icon_name = icon_name.split("?", 1)[0]
+    if icon_name.startswith("UI_AvatarIcon_"):
+        icon_name = icon_name.removeprefix("UI_AvatarIcon_")
+    icon_name = icon_name.removesuffix(".png")
+    filename = f"UI_AvatarIcon_{icon_name}.png"
     return (
-        f"https://enka.network/ui/{icon_name}",
-        f"https://api.ambr.top/assets/UI/{icon_name}",
+        f"https://enka.network/ui/{filename}",
+        f"https://api.ambr.top/assets/UI/{filename}",
     )
 
 
@@ -259,7 +266,7 @@ async def draw_character(
     if avatar_file.exists() is False:
         avatar_img: bytes | None = None
         async with aiohttp.ClientSession() as session:
-            enka_url, ambr_url = _character_icon_urls(character.icon)
+            enka_url, ambr_url = _character_icon_urls(character.id, character.icon)
             # genshin.py 已提供角色 icon 名稱；直接查 Enka CDN 不受本機舊資產表影響。
             avatar_img = await _fetch_image(session, enka_url)
             # Enka 圖片不可用時改用 Ambr。

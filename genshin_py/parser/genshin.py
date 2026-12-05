@@ -5,6 +5,7 @@ import genshin
 
 from database import Database, User
 from utility import emoji, get_day_of_week, get_server_name
+from .common import get_genshin_character_name
 
 
 def parse_genshin_abyss_overview(abyss: genshin.models.SpiralAbyss) -> discord.Embed:
@@ -32,7 +33,7 @@ def parse_genshin_abyss_overview(abyss: genshin.models.SpiralAbyss) -> discord.E
     )
 
     def get_character_rank(c: Sequence[genshin.models.AbyssRankCharacter]):
-        return " " if len(c) == 0 else f"{c[0].name}：{c[0].value}"
+        return " " if len(c) == 0 else f"{get_genshin_character_name(c[0].id, c[0].name)}：{c[0].value}"
 
     result.add_field(
         name=f'最深抵達：{abyss.max_floor}　戰鬥次數：{"👑 (12)" if crowned else abyss.total_battles}　★：{abyss.total_stars}',
@@ -59,7 +60,7 @@ def parse_genshin_abyss_chamber(chamber: genshin.models.Chamber) -> str:
     chara_list: list[list[str]] = [[], []]  # 分成上下半間
     for i, battle in enumerate(chamber.battles):
         for chara in battle.characters:
-            chara_list[i].append(chara.name)
+            chara_list[i].append(get_genshin_character_name(chara.id, chara.name))
     return f'{".".join(chara_list[0])} ／\n{".".join(chara_list[1])}'
 
 
@@ -85,7 +86,7 @@ def parse_genshin_character(character: genshin.models.Character) -> discord.Embe
     embed = discord.Embed(color=color.get(character.element.lower()))
     embed.set_thumbnail(url=character.icon)
     embed.add_field(
-        name=f"★{character.rarity} {character.name}",
+        name=f"★{character.rarity} {get_genshin_character_name(character.id, character.name)}",
         inline=True,
         value=f"命座：{character.constellation}\n等級：Lv. {character.level}\n好感：Lv. {character.friendship}",
     )

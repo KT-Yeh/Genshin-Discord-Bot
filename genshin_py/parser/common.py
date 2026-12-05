@@ -1,6 +1,13 @@
 import re
 
 from bs4 import BeautifulSoup
+from genshin.models.genshin import constants
+
+
+def get_genshin_character_name(character_id: int, fallback: str) -> str:
+    """Return the Traditional Chinese character name, falling back to the API name."""
+    localized = constants.CHARACTER_NAMES.get("zh-tw", {}).get(character_id)
+    return localized.name if localized and localized.name else fallback
 
 
 def parse_html_content(html_text: str, length_limit: int = 500) -> str:
