@@ -194,15 +194,27 @@ class Showcase:
             "暴擊傷害": [0.0, 0.0],
             "能量恢復效率": [100.0, 0.0],
         }
+
+        def get_stat_name(stat) -> str:
+            # Mihomo labels the base values as 基礎生命值/攻擊力/防禦力;
+            # use stable field IDs so they merge with relic and light-cone additions.
+            return {
+                "hp": "生命值",
+                "atk": "攻擊力",
+                "def": "防禦力",
+            }.get(stat.field, stat.name)
+
         for stat in character.attributes:
-            if stat.name not in attr_dict:
-                attr_dict[stat.name] = [0.0, 0.0]
-            attr_dict[stat.name][0] += stat.value * 100 if stat.is_percent else stat.value
+            name = get_stat_name(stat)
+            if name not in attr_dict:
+                attr_dict[name] = [0.0, 0.0]
+            attr_dict[name][0] += stat.value * 100 if stat.is_percent else stat.value
 
         for stat in character.additions:
-            if stat.name not in attr_dict:
-                attr_dict[stat.name] = [0.0, 0.0]
-            attr_dict[stat.name][1] += stat.value * 100 if stat.is_percent else stat.value
+            name = get_stat_name(stat)
+            if name not in attr_dict:
+                attr_dict[name] = [0.0, 0.0]
+            attr_dict[name][1] += stat.value * 100 if stat.is_percent else stat.value
 
         # 將傷害提高應用到所有屬性的傷害提高
         if "傷害提高" in attr_dict:
