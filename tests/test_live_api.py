@@ -1,0 +1,63 @@
+import datetime
+import os
+from collections.abc import Sequence
+
+import pytest
+from dotenv import load_dotenv
+
+import genshin_py
+
+
+pytestmark = [pytest.mark.live, pytest.mark.asyncio]
+
+
+async def _query(name: str, request):
+    try:
+        result = await request
+    except Exception as error:
+        pytest.fail(f"Live API query '{name}' failed ({type(error).__name__}).", pytrace=False)
+    assert result is not None, f"Live API query '{name}' returned no result."
+    return result
+
+
+async def test_read_only_queries_return_live_results() -> None:
+    load_dotenv()
+    raw_user_id = os.getenv("BOT_LIVE_API_DISCORD_ID")
+    if not raw_user_id or not raw_user_id.isdecimal():
+        pytest.fail(
+            "Set BOT_LIVE_API_DISCORD_ID in .env to an existing local bot user before running live tests.",
+            pytrace=False,
+        )
+
+    user_id = int(raw_user_id)
+    game = os.getenv("BOT_LIVE_API_GAME", "genshin").strip().lower()
+    month = datetime.datetime.now().month
+
+    if game == "genshin":
+        await _query("Genshin notes", genshin_py.get_genshin_notes(user_id))
+        characters = await _query("Genshin characters", genshin_py.get_genshin_characters(user_id))
+        assert isinstance(characters, Sequence)
+        await _query("Genshin Spiral Abyss", genshin_py.get_genshin_spiral_abyss(user_id))
+        await _query("Genshin diary", genshin_py.get_genshin_traveler_diary(user_id, month))
+        uid, stats = await _query(
+            "Genshin record card", genshin_py.get_genshin_record_card(user_id)
+        )
+        assert uid > 0
+        assert stats is not None
+        await _query("Genshin notices", genshin_py.get_genshin_notices())
+    elif game == "starrail":
+        await _query("Star Rail notes", genshin_py.get_starrail_notes(user_id))
+        characters = await _query(
+            "Star Rail characters", genshin_py.get_starrail_characters(user_id)
+        )
+        assert isinstance(characters, Sequence)
+        await _query("Star Rail Forgotten Hall", genshin_py.get_starrail_forgottenhall(user_id))
+        await _query("Star Rail Pure Fiction", genshin_py.get_starrail_pure_fiction(user_id))
+        await _query("Star Rail diary", genshin_py.get_starrail_diary(user_id, month))
+        await _query("Star Rail user stats", genshin_py.get_starrail_userstats(user_id))
+    elif game == "zzz":
+        await _query("Zenless Zone Zero notes", genshin_py.get_zzz_notes(user_id))
+    else:
+        pytest.fail(
+            "BOT_LIVE_API_GAME must be one of: genshin, starrail, zzz.", pytrace=False
+        )

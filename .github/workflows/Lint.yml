@@ -19,7 +19,7 @@ jobs:
         run: uv sync --locked --group dev
 
       - name: Run tests
-        run: uv run --locked pytest
+        run: uv run --locked pytest -m "not live"
 
       - name: Run Ruff
         run: uv run --locked ruff check .
