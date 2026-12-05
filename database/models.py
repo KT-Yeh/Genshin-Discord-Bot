@@ -180,7 +180,9 @@ class GenshinSpiralAbyss(Base):
     def abyss(self) -> genshin.models.SpiralAbyss:
         """genshin.py 深境螺旋資料"""
         data = zlib.decompress(self._abyss_raw_data).decode("utf-8")
-        return genshin.models.SpiralAbyss.model_validate_json(data)
+        return genshin.models.SpiralAbyss.model_validate(
+            spiral_abyss.normalize_abyss_datetime_strings(json.loads(data))
+        )
 
     @property
     def characters(self) -> list[spiral_abyss.CharacterData] | None:

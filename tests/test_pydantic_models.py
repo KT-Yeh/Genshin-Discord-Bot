@@ -1,6 +1,7 @@
 import genshin
 
 from database.dataclass.spiral_abyss import CharacterData
+from database.models import GenshinSpiralAbyss
 from genshin_db.models.achievements import Achievement
 from genshin_db.models.characters import AscendItem
 from genshin_db.models.artifacts import Images as ArtifactImages
@@ -9,7 +10,7 @@ from genshin_db.models.enums import CostElement
 from genshin_db.models.tcg_cards import ActionCard, CharacterCard, DiceCost
 from genshin_db.models.talents import Talent
 from genshin_db.models.weapons import Weapon
-from genshin_py.client.genshin import _normalize_abyss_datetime_strings
+from database.dataclass.spiral_abyss import normalize_abyss_datetime_strings
 
 
 def test_material_list_root_model_normalizes_empty_version() -> None:
@@ -182,7 +183,7 @@ def test_weapon_base_attack_accepts_fractional_values() -> None:
 
 def test_spiral_abyss_accepts_iso_8601_timestamps() -> None:
     timestamp = "2026-11-30T13:45:31+08:00"
-    data = _normalize_abyss_datetime_strings(
+    data = normalize_abyss_datetime_strings(
         {
             "is_unlock": True,
             "schedule_id": 1,
@@ -212,10 +213,12 @@ def test_spiral_abyss_accepts_iso_8601_timestamps() -> None:
     )
 
     abyss = genshin.models.SpiralAbyss.model_validate(data)
+    persisted = GenshinSpiralAbyss(1, abyss.season, abyss)
+    restored = persisted.abyss
 
-    assert abyss.start_time.isoformat() == "2026-11-16T04:00:00+08:00"
-    assert abyss.end_time.isoformat() == "2026-12-16T03:59:59+08:00"
+    assert restored.start_time.isoformat() == "2026-11-16T04:00:00+08:00"
+    assert restored.end_time.isoformat() == "2026-12-16T03:59:59+08:00"
     assert (
-        abyss.floors[0].chambers[0].battles[0].timestamp.isoformat()
+        restored.floors[0].chambers[0].battles[0].timestamp.isoformat()
         == "2026-11-30T13:45:31+08:00"
     )

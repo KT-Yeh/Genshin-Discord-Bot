@@ -1,10 +1,12 @@
 import datetime
 from collections.abc import Sequence
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
 import genshin_db
 import genshin_py
+from cogs.abyss.ui_genshin import SpiralAbyssUI
 from utility import config
 
 
@@ -18,6 +20,21 @@ async def _query(name: str, request):
         pytest.fail(f"Live API query '{name}' failed ({type(error).__name__}).", pytrace=False)
     assert result is not None, f"Live API query '{name}' returned no result."
     return result
+
+
+async def _run_live_abyss_ui(user_id: int) -> None:
+    user = MagicMock(id=user_id, display_name="API integration test")
+    user.display_avatar.url = "https://example.invalid/avatar.png"
+    interaction = MagicMock()
+    interaction.response.defer = AsyncMock()
+    interaction.edit_original_response = AsyncMock()
+
+    await SpiralAbyssUI.abyss(interaction, user, "THIS_SEASON")
+
+    interaction.response.defer.assert_awaited_once()
+    interaction.edit_original_response.assert_awaited_once()
+    embed = interaction.edit_original_response.await_args.kwargs["embed"]
+    assert embed.title == "API integration test 的深境螺旋戰績"
 
 
 async def test_live_genshin_db_datasets_parse() -> None:
@@ -49,7 +66,7 @@ async def test_read_only_queries_return_live_results() -> None:
         await _query("Genshin notes", genshin_py.get_genshin_notes(user_id))
         characters = await _query("Genshin characters", genshin_py.get_genshin_characters(user_id))
         assert isinstance(characters, Sequence)
-        await _query("Genshin Spiral Abyss", genshin_py.get_genshin_spiral_abyss(user_id))
+        await _run_live_abyss_ui(user_id)
         await _query("Genshin diary", genshin_py.get_genshin_traveler_diary(user_id, month))
         uid, stats = await _query(
             "Genshin record card", genshin_py.get_genshin_record_card(user_id)
