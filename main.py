@@ -36,9 +36,9 @@ class GenshinDiscordBot(commands.AutoShardedBot):
 
         # 初始化 genshin api 角色名字
         try:
-            await genshin.utility.update_characters_enka(["zh-tw"])
+            await genshin.utility.update_characters_any(["zh-tw"])
         except Exception as e:
-            LOG.Error(f"初始化 genshin api 角色名字失敗: {e}")
+            LOG.Error(f"初始化 genshin api 角色資料失敗: {e}")
 
         # 從 cogs 資料夾載入所有 cog
         for filepath in Path("./cogs").glob("**/*cog.py"):

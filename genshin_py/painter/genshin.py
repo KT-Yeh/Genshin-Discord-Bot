@@ -4,7 +4,6 @@ from pathlib import Path
 from typing import Sequence
 
 import aiohttp
-import enkanetwork
 import genshin
 from PIL import Image, ImageDraw
 
@@ -25,6 +24,15 @@ async def _fetch_image(session: aiohttp.ClientSession, url: str) -> bytes | None
     except (aiohttp.ClientError, TimeoutError):
         return None
     return None
+
+
+def _character_icon_urls(icon_url: str) -> tuple[str, str]:
+    """Build Enka and Ambr CDN URLs from the icon URL supplied by genshin.py."""
+    icon_name = icon_url.rsplit("/", 1)[-1].split("?", 1)[0]
+    return (
+        f"https://enka.network/ui/{icon_name}",
+        f"https://api.ambr.top/assets/UI/{icon_name}",
+    )
 
 
 def draw_rounded_rect(img: Image.Image, pos: tuple[float, float, float, float], **kwargs):
@@ -251,17 +259,11 @@ async def draw_character(
     if avatar_file.exists() is False:
         avatar_img: bytes | None = None
         async with aiohttp.ClientSession() as session:
-            # 嘗試從 Enkanetwork CDN 取得圖片
-            try:
-                enka_cdn = enkanetwork.Assets.character(character.id).images.icon.url  # type: ignore
-            except Exception:
-                pass
-            else:
-                avatar_img = await _fetch_image(session, enka_cdn)
-            # 當從 Enkanetwork CDN 取得圖片失敗時改用 Ambr
+            enka_url, ambr_url = _character_icon_urls(character.icon)
+            # genshin.py 已提供角色 icon 名稱；直接查 Enka CDN 不受本機舊資產表影響。
+            avatar_img = await _fetch_image(session, enka_url)
+            # Enka 圖片不可用時改用 Ambr。
             if avatar_img is None:
-                icon_name = character.icon.split("/")[-1]  # UI_AvatarIcon_XXXX.png
-                ambr_url = "https://api.ambr.top/assets/UI/" + icon_name
                 avatar_img = await _fetch_image(session, ambr_url)
         if avatar_img is None:
             return

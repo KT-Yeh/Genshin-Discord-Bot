@@ -6,7 +6,7 @@ import pytest
 
 import genshin_db
 import genshin_py
-from cogs.abyss.ui_genshin import SpiralAbyssUI
+from cogs.abyss.ui_genshin import AbyssFloorDropdown, SpiralAbyssUI
 from utility import config
 
 
@@ -35,6 +35,20 @@ async def _run_live_abyss_ui(user_id: int) -> None:
     interaction.edit_original_response.assert_awaited_once()
     embed = interaction.edit_original_response.await_args.kwargs["embed"]
     assert embed.title == "API integration test 的深境螺旋戰績"
+
+    view = interaction.edit_original_response.await_args.kwargs["view"]
+    floor_dropdown = next(item for item in view.children if isinstance(item, AbyssFloorDropdown))
+    floor_dropdown._values = ["0"]
+
+    floor_interaction = MagicMock()
+    floor_interaction.response.defer = AsyncMock()
+    floor_interaction.edit_original_response = AsyncMock()
+    await floor_dropdown.callback(floor_interaction)
+
+    floor_interaction.response.defer.assert_awaited_once()
+    attachments = floor_interaction.edit_original_response.await_args.kwargs["attachments"]
+    assert len(attachments) == 1
+    assert attachments[0].filename == "image.jpeg"
 
 
 async def test_live_genshin_db_datasets_parse() -> None:
