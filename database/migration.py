@@ -122,7 +122,9 @@ async def migrate() -> None:
         for _a in abysses:
             new_abyss = GenshinSpiralAbyss(_a.id, _a.season, _a.abyss)
             if _a.characters is not None:
-                new_characters = [spiral_abyss.CharacterData.from_orm(c) for c in _a.characters]
+                new_characters = [
+                    spiral_abyss.CharacterData.model_validate(c) for c in _a.characters
+                ]
                 json_str = ",".join([c.model_dump_json() for c in new_characters])
                 json_str = "[" + json_str + "]"
                 new_abyss._characters_raw_data = zlib.compress(json_str.encode("utf-8"), level=5)

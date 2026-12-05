@@ -77,7 +77,7 @@ async def get_genshin_traveler_diary(user_id: int, month: int) -> genshin.models
         查詢結果
     """
     client = await get_client(user_id)
-    diary = await client.get_diary(client.uid, month=month)
+    diary = await client.get_genshin_diary(client.uid, month=month)
     return diary
 
 

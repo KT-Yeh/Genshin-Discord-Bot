@@ -32,7 +32,7 @@ async def test_get_client_builds_upstream_client_from_user_settings(mocker) -> N
     ("module", "function", "client_method", "args", "kwargs"),
     [
         (genshin_client, "get_genshin_notes", "get_genshin_notes", (42,), {}),
-        (genshin_client, "get_genshin_traveler_diary", "get_diary", (42, 3), {}),
+        (genshin_client, "get_genshin_traveler_diary", "get_genshin_diary", (42, 3), {}),
         (genshin_client, "get_genshin_record_card", "get_partial_genshin_user", (42,), {}),
         (genshin_client, "get_genshin_characters", "get_genshin_characters", (42,), {}),
         (starrail, "get_starrail_notes", "get_starrail_notes", (42,), {}),

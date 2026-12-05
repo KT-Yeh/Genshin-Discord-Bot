@@ -1,11 +1,10 @@
 import datetime
-import os
 from collections.abc import Sequence
 
 import pytest
-from dotenv import load_dotenv
 
 import genshin_py
+from utility import config
 
 
 pytestmark = [pytest.mark.live, pytest.mark.asyncio]
@@ -21,16 +20,14 @@ async def _query(name: str, request):
 
 
 async def test_read_only_queries_return_live_results() -> None:
-    load_dotenv()
-    raw_user_id = os.getenv("BOT_LIVE_API_DISCORD_ID")
-    if not raw_user_id or not raw_user_id.isdecimal():
+    user_id = config.bot_live_api_discord_id
+    if user_id is None or user_id <= 0:
         pytest.fail(
             "Set BOT_LIVE_API_DISCORD_ID in .env to an existing local bot user before running live tests.",
             pytrace=False,
         )
 
-    user_id = int(raw_user_id)
-    game = os.getenv("BOT_LIVE_API_GAME", "genshin").strip().lower()
+    game = config.bot_live_api_game.strip().lower()
     month = datetime.datetime.now().month
 
     if game == "genshin":

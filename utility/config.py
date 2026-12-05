@@ -13,6 +13,10 @@ class Config(BaseSettings):
     """測試伺服器 ID，用來測試斜線指令，管理員指令只能在本伺服器使用"""
     bot_token: str = ""
     """機器人 Token，從 Discord Developer 網頁取得"""
+    bot_live_api_discord_id: int | None = None
+    """Live API 測試使用者的 Discord ID，需已在本機資料庫設定 Cookie 與 UID"""
+    bot_live_api_game: str = "genshin"
+    """Live API 測試要查詢的遊戲：genshin、starrail 或 zzz"""
     enka_api_key: str | None = None
     """向 Enka Network API 發送請求的金鑰"""
 

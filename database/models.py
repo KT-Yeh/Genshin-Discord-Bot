@@ -171,7 +171,7 @@ class GenshinSpiralAbyss(Base):
         if characters is not None:
             # 將 genshin.py 的角色資料轉換為自定義的 dataclass，以減少資料大小
             # 然後轉換成 json -> byte -> 壓縮 -> 保存
-            _characters = [spiral_abyss.CharacterData.from_orm(c) for c in characters]
+            _characters = [spiral_abyss.CharacterData.model_validate(c) for c in characters]
             json_str = ",".join([c.model_dump_json() for c in _characters])
             json_str = "[" + json_str + "]"
             self._characters_raw_data = zlib.compress(json_str.encode("utf-8"), level=5)
