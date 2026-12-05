@@ -122,6 +122,7 @@ class Showcase:
             image = self.image_cache.get(index)
         else:
             from hsrcard.hsr import HonkaiCard
+            from hsrcard.src.generator.card import Creat
 
             data_dict = self.data.model_dump(by_alias=True)
             data_dict = _adapt_mihomo_payload_for_honkairail(data_dict)
@@ -130,8 +131,16 @@ class Showcase:
             )
 
             async with HonkaiCard(lang="cht") as card_creater:
-                result = await card_creater.creat(self.uid, data_hsrcard, index)
-                image = result.card[0].card
+                character = data_hsrcard.characters[index]
+                result = await Creat(
+                    character,
+                    card_creater.translateLang,
+                    card_creater.img,
+                    card_creater.hide,
+                    int(self.uid),
+                    card_creater.cache,
+                ).start()
+                image = result["card"]
             self.image_cache[index] = image
 
         fp = io.BytesIO()
