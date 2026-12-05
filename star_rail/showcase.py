@@ -11,6 +11,44 @@ from PIL.Image import Image
 
 from database import Database, StarrailShowcase
 
+
+def _adapt_mihomo_payload_for_honkairail(data: dict) -> dict:
+    """Adapt Mihomo's numeric IDs and player fields to HonkaiRail's card schema."""
+    player = data["player"]
+    player["uid"] = str(player["uid"])
+    if player.get("avatar") is not None:
+        player["avatar"]["id"] = str(player["avatar"]["id"])
+    player["birthday"] = None
+    player["space_info"] = {
+        "pass_area_progress": player.get("universe_level", 0),
+        "light_cone_count": player.get("light_cone_count", 0),
+        "avatar_count": player.get("avatar_count", 0),
+        "achievement_count": player.get("achievement_count", 0),
+    }
+
+    for character in data["characters"]:
+        for skill in character.get("skills") or []:
+            if skill.get("id") is not None:
+                skill["id"] = str(skill["id"])
+        for tree in character.get("skill_trees") or []:
+            if tree.get("parent") is not None:
+                tree["parent"] = str(tree["parent"])
+
+        light_cone = character.get("light_cone")
+        if light_cone is not None and light_cone.get("id") is not None:
+            light_cone["id"] = str(light_cone["id"])
+
+        for relic in character.get("relics") or []:
+            for key in ("id", "set_id"):
+                if relic.get(key) is not None:
+                    relic[key] = str(relic[key])
+        for relic_set in character.get("relic_sets") or []:
+            if relic_set.get("id") is not None:
+                relic_set["id"] = str(relic_set["id"])
+
+    return data
+
+
 class Showcase:
     """星穹鐵道角色展示櫃"""
 
@@ -86,7 +124,7 @@ class Showcase:
             from hsrcard.hsr import HonkaiCard
 
             data_dict = self.data.model_dump(by_alias=True)
-            data_dict["player"]["space_info"] = {}
+            data_dict = _adapt_mihomo_payload_for_honkairail(data_dict)
             data_hsrcard = StarRailApiDataV2.model_validate_json(
                 json.dumps(data_dict, ensure_ascii=False)
             )
@@ -221,15 +259,29 @@ class Showcase:
         }
         crit_value: float = 0.0  # 雙爆分
 
-        base_hp = float(
-            next(s for s in character.attributes if s.name == "生命值").value
-        )  # 生命白值
-        base_atk = float(
-            next(s for s in character.attributes if s.name == "攻擊力").value
-        )  # 攻擊白值
-        base_def = float(
-            next(s for s in character.attributes if s.name == "防禦力").value
-        )  # 防禦白值
+        def get_base_attribute(field: str, names: set[str]) -> float | None:
+            attribute = next(
+                (
+                    item
+                    for item in character.attributes
+                    if getattr(item, "field", "").lower() == field
+                    or getattr(item, "name", "") in names
+                ),
+                None,
+            )
+            if attribute is None or float(attribute.value) <= 0:
+                return None
+            return float(attribute.value)
+
+        base_hp = get_base_attribute("hp", {"生命值", "基礎生命值"})
+        base_atk = get_base_attribute("atk", {"攻擊力", "基礎攻擊力"})
+        base_def = get_base_attribute("def", {"防禦力", "基礎防禦力"})
+        if base_hp is None or base_atk is None or base_def is None:
+            embed.add_field(
+                name="詞條數",
+                value="角色面板缺少生命、攻擊或防禦數值，暫時無法計算詞條。",
+            )
+            return embed
 
         for relic in relics:
             main = relic.main_affix
