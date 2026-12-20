@@ -326,6 +326,33 @@ async def _claim_reward(
             genshin.Game.ZZZ: "https://act.hoyolab.com/bbs/event/signin/zzz/index.html?act_id=e202406031448091",
         }.get(game, "")
         return f"{display_game_name}簽到失敗：受到圖形驗證阻擋，請到 [官網]({link}) 上手動簽到。"
+    except KeyError as e:
+        if e.args and e.args[0] in ("geetest_challenge", "geetest_seccode", "geetest_validate"):
+            gt_record = await Database.select_one(
+                GeetestChallenge, GeetestChallenge.discord_id.is_(user_id)
+            )
+            field_map = {
+                genshin.Game.GENSHIN: "genshin",
+                genshin.Game.HONKAI: "honkai3rd",
+                genshin.Game.STARRAIL: "starrail",
+            }
+            if gt_record is not None and game in field_map:
+                setattr(gt_record, field_map[game], None)
+                await Database.insert_or_replace(gt_record)
+            LOG.FuncExceptionLog(user_id, "claimDailyReward: cleared invalid geetest challenge", e)
+            if retry > 0:
+                return await _claim_reward(
+                    user_id,
+                    client,
+                    game,
+                    is_geetest,
+                    gt_challenge=None,
+                    retry=retry - 1,
+                    game_name_override=game_name_override,
+                )
+        LOG.FuncExceptionLog(user_id, "claimDailyReward", e)
+        sentry_sdk.capture_exception(e)
+        return f"{display_game_name}簽到失敗：{e}。"
     except Exception as e:
         if isinstance(e, genshin.errors.GenshinException) and e.retcode == -10002:
             return f"{display_game_name}簽到失敗，目前登入的帳號未查詢到角色資料。"
