@@ -2,11 +2,11 @@ import asyncio
 from typing import Any, Callable, Optional, Union
 
 import discord
-import enkanetwork
+import enka
 import sentry_sdk
 
 from database import Database, GenshinShowcase, User
-from enka_network import Showcase, enka_assets
+from enka_network import Showcase
 from utility import EmbedTemplate, config, emoji, get_app_command_mention
 from utility.custom_log import LOG
 
@@ -19,22 +19,23 @@ class ShowcaseCharactersDropdown(discord.ui.Select):
     def __init__(self, showcase: Showcase) -> None:
         self.showcase = showcase
         options = [discord.SelectOption(label="玩家資料一覽", value="-1", emoji="📜")]
-        for i, character in enumerate(showcase.data.player.characters_preview):  # type: ignore
+        for i, preview in enumerate(showcase.data.player.showcase_characters):
+            character = next((c for c in showcase.data.characters if c.id == preview.id), None)
             element = {
-                enkanetwork.ElementType.Pyro: "pyro",
-                enkanetwork.ElementType.Electro: "electro",
-                enkanetwork.ElementType.Hydro: "hydro",
-                enkanetwork.ElementType.Cryo: "cryo",
-                enkanetwork.ElementType.Dendro: "dendro",
-                enkanetwork.ElementType.Anemo: "anemo",
-                enkanetwork.ElementType.Geo: "geo",
-            }.get(character.element, "")
-            _assets_character = enka_assets.character(character.id)
-            _rarity = _assets_character.rarity if _assets_character else "?"
+                enka.gi.Element.PYRO: "pyro",
+                enka.gi.Element.ELECTRO: "electro",
+                enka.gi.Element.HYDRO: "hydro",
+                enka.gi.Element.CRYO: "cryo",
+                enka.gi.Element.DENDRO: "dendro",
+                enka.gi.Element.ANEMO: "anemo",
+                enka.gi.Element.GEO: "geo",
+            }.get(character.element, "") if character else ""
+            rarity = character.rarity if character and character.rarity else "?"
+            name = character.name if character and character.name else f"未知角色 ({preview.id})"
 
             options.append(
                 discord.SelectOption(
-                    label=f"★{_rarity} Lv.{character.level} {character.name}",
+                    label=f"★{rarity} Lv.{preview.level} {name}",
                     value=str(i),
                     emoji=emoji.elements.get(element),
                 )
@@ -126,7 +127,7 @@ class ShowcaseView(discord.ui.View):
             self.add_item(ShowcaseButton("面板", showcase.get_character_stat_embed, character_index))
             self.add_item(ShowcaseButton("詞條", showcase.get_artifact_stat_embed, character_index))
 
-        if showcase.data.player.characters_preview:  # type: ignore
+        if showcase.data.player.showcase_characters:
             self.add_item(ShowcaseCharactersDropdown(showcase))
 
 

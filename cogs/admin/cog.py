@@ -1,10 +1,11 @@
 import asyncio
+import logging
 import random
 import typing
 from datetime import datetime, time, timedelta
 
 import discord
-import enkanetwork
+import enka
 from discord import app_commands
 from discord.app_commands import Choice
 from discord.ext import commands, tasks
@@ -74,10 +75,17 @@ class Admin(commands.Cog):
                 await interaction.edit_original_response(content="開始執行每日自動簽到")
                 asyncio.create_task(auto_task.DailyReward.execute(self.bot))
             case "UPDATE_ENKA_ASSETS":  # 更新 Enka 新版本素材資料
-                client = enkanetwork.EnkaNetworkAPI()
-                async with client:
-                    await client.update_assets()
-                enkanetwork.Assets(lang=enkanetwork.Language.CHT)
+                try:
+                    async with enka.GenshinClient(
+                        enka.gi.Language.TRADITIONAL_CHINESE
+                    ) as client:
+                        await client.update_assets()
+                except Exception as error:
+                    logging.getLogger(__name__).exception("Failed to update Enka assets")
+                    await interaction.edit_original_response(
+                        content=f"Enka asset update failed: {error}"
+                    )
+                    return
                 await interaction.edit_original_response(content="Enka 資料更新完成")
 
     # /config指令：設定config配置檔案的參數值

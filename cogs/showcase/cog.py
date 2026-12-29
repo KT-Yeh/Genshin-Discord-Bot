@@ -1,7 +1,8 @@
 from typing import Literal, Optional
 
 import discord
-import enkanetwork
+import enka
+import logging
 from discord import app_commands
 from discord.ext import commands
 
@@ -41,10 +42,13 @@ class ShowcaseCog(commands.Cog, name="原神展示櫃"):
 
 async def setup(client: commands.Bot):
     # 更新 Enka 素材資料
-    enka = enkanetwork.EnkaNetworkAPI()
-    async with enka:
-        await enka.update_assets()
-    enkanetwork.Assets(lang=enkanetwork.Language.CHT)
+    try:
+        async with enka.GenshinClient(enka.gi.Language.TRADITIONAL_CHINESE) as enka_client:
+            await enka_client.update_assets()
+    except Exception:
+        logging.getLogger(__name__).exception(
+            "Failed to update Enka assets; continuing with cached assets"
+        )
 
     await client.add_cog(ShowcaseCog(client))
 

@@ -7,8 +7,9 @@ dependencies = [
     "aiosqlite>=0.21",
     "alembic>=1.17",
     "beautifulsoup4>=4.13",
+    "cachetools>=5.5",
     "discord.py>=2.7.1",
-    "enkanetwork.py",
+    "enka>=2.9.0",
     "genshin[socks-proxy]",
     "honkairail>=1.1",
     "hsrcard",
@@ -38,7 +39,6 @@ package = false
 
 [tool.uv.sources]
 genshin = { git = "https://github.com/seriaati/genshin.py", tag = "v1.7.33" }
-"enkanetwork.py" = { git = "https://github.com/KT-Yeh/EnkaNetwork.py", branch = "codex/assets-sync-hardening" }
 hsrcard = { git = "https://github.com/KT-Yeh/HSRCard.git", rev = "771e767" }
 mihomo = { git = "https://github.com/KT-Yeh/mihomo.git", branch = "main" }
 

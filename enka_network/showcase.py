@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Any
 
 import discord
-import enkanetwork
+import enka
 
 from database import Database, GenshinShowcase
 from utility import emoji
@@ -12,7 +12,7 @@ from .api import EnkaAPI
 from .enka_card import generate_image
 from .request import fetch_enka_data
 
-enka_assets = enkanetwork.Assets(lang=enkanetwork.Language.CHT)
+ENKA_LANGUAGE = enka.gi.Language.TRADITIONAL_CHINESE
 
 
 class Showcase:
@@ -22,7 +22,7 @@ class Showcase:
     -----
     raw_data: `Dict[str, Any] | None`
         從 Enka API 取得的原生 JSON 資料
-    data: `enkanetwork.EnkaNetworkResponse`
+    data: `enka.gi.ShowcaseResponse`
         經由 EnkaNetwork.py 解析 raw_data 後的資料
     uid: `int`
         使用者的原神 UID
@@ -38,7 +38,7 @@ class Showcase:
 
     def __init__(self, uid: int) -> None:
         self.raw_data: dict[str, Any] | None = None
-        self.data: enkanetwork.EnkaNetworkResponse
+        self.data: enka.gi.ShowcaseResponse
         self.uid: int = uid
         self.is_cached_data = False
         self.api_error_msg: str | None = None
@@ -70,7 +70,8 @@ class Showcase:
             gshowcase = GenshinShowcase(self.uid, self.raw_data)
             await Database.insert_or_replace(gshowcase)
 
-        self.data = enkanetwork.EnkaNetworkResponse.model_validate(self.raw_data)
+        async with enka.GenshinClient(ENKA_LANGUAGE) as client:
+            self.data = client.parse_showcase(self.raw_data)
 
     def get_player_overview_embed(self) -> discord.Embed:
         """取得玩家基本資料的嵌入訊息"""
@@ -82,16 +83,16 @@ class Showcase:
             description=f"「{player.signature}」\n"
             f"冒險等階：{player.level}\n"
             f"世界等級：{player.world_level}\n"
-            f"成就總數：{player.achievement}\n"
-            f"深境螺旋：{player.abyss_floor}-{player.abyss_room}\n"
+            f"成就總數：{player.achievements}\n"
+            f"深境螺旋：{player.abyss_floor}-{player.abyss_level}\n"
             f"下次可刷新時間：<t:{self.raw_data.get('timestamp', 0) + self.raw_data.get('ttl', 0)}:R>\n"
             + (f"({self.api_error_msg}，顯示的為快取資料)" if self.is_cached_data is True else ""),
         )
-        if player.avatar and player.avatar.icon:
-            embed.set_thumbnail(url=player.avatar.icon.url)
+        if player.profile_picture_icon:
+            embed.set_thumbnail(url=player.profile_picture_icon.circle)
 
-        if player.namecard.icon and player.namecard.banner:
-            embed.set_image(url=player.namecard.banner.url)
+        if player.namecard.full and not player.namecard.full.endswith("/.png"):
+            embed.set_image(url=player.namecard.full)
 
         embed.set_footer(text=f"UID: {self.uid}")
         return embed
@@ -100,15 +101,14 @@ class Showcase:
         """取得角色面板的嵌入訊息"""
         embed = self.get_default_embed(index)
         embed.title = (embed.title + " 角色面板") if embed.title is not None else "角色面板"
-        if self.data.characters is None:
+        character = self._get_character_at(index)
+        if character is None:
             return embed
-
-        character = self.data.characters[index]
 
         # 基本資料
         skill_string = (  # 天賦等級
-            f"{character.skills[0].level}/{character.skills[1].level}/{character.skills[-1].level}"
-            if len(character.skills) >= 3
+            f"{character.talents[0].level}/{character.talents[1].level}/{character.talents[-1].level}"
+            if len(character.talents) >= 3
             else "?/?/?"
         )
         embed.add_field(
@@ -119,55 +119,51 @@ class Showcase:
             f"好感：Lv. {character.friendship_level}",
         )
         # 武器
-        weapon_list = [
-            e for e in character.equipments if e.type == enkanetwork.EquipmentsType.WEAPON
-        ]
-        if len(weapon_list) > 0:
-            weapon = weapon_list[0]
-            embed.add_field(
-                name=f"★{weapon.detail.rarity} {weapon.detail.name}",
-                value=f"精煉：{weapon.refinement} 階\n"
-                f"等級：Lv. {weapon.level}\n"
-                f"{self._get_statprop_sentence(weapon.detail.mainstats) if weapon.detail.mainstats else ''}\n"
-                f"{self._get_statprop_sentence(weapon.detail.substats[0]) if len(weapon.detail.substats) > 0 else ''}",
-            )
+        weapon = character.weapon
+        embed.add_field(
+            name=f"★{weapon.rarity} {weapon.name}",
+            value=f"精煉：{weapon.refinement} 階\n"
+            f"等級：Lv. {weapon.level}\n"
+            f"{self._get_statprop_sentence(weapon.stats[0]) if weapon.stats else ''}\n"
+            f"{self._get_statprop_sentence(weapon.stats[1]) if len(weapon.stats) > 1 else ''}",
+        )
         # 人物面板
         stats = character.stats
         substat: str = "\n".join(
             [
                 self._get_character_fightprop_sentence(stat_name, stat)
                 for (stat_name, stat) in [
-                    ("FIGHT_PROP_CRITICAL", stats.FIGHT_PROP_CRITICAL),
-                    ("FIGHT_PROP_CRITICAL_HURT", stats.FIGHT_PROP_CRITICAL_HURT),
-                    ("FIGHT_PROP_ELEMENT_MASTERY", stats.FIGHT_PROP_ELEMENT_MASTERY),
-                    ("FIGHT_PROP_HEAL_ADD", stats.FIGHT_PROP_HEAL_ADD),
-                    ("FIGHT_PROP_CHARGE_EFFICIENCY", stats.FIGHT_PROP_CHARGE_EFFICIENCY),
-                    ("FIGHT_PROP_PHYSICAL_ADD_HURT", stats.FIGHT_PROP_PHYSICAL_ADD_HURT),
-                    ("FIGHT_PROP_FIRE_ADD_HURT", stats.FIGHT_PROP_FIRE_ADD_HURT),
-                    ("FIGHT_PROP_ELEC_ADD_HURT", stats.FIGHT_PROP_ELEC_ADD_HURT),
-                    ("FIGHT_PROP_WATER_ADD_HURT", stats.FIGHT_PROP_WATER_ADD_HURT),
-                    ("FIGHT_PROP_GRASS_ADD_HURT", stats.FIGHT_PROP_GRASS_ADD_HURT),
-                    ("FIGHT_PROP_WIND_ADD_HURT", stats.FIGHT_PROP_WIND_ADD_HURT),
-                    ("FIGHT_PROP_ROCK_ADD_HURT", stats.FIGHT_PROP_ROCK_ADD_HURT),
-                    ("FIGHT_PROP_ICE_ADD_HURT", stats.FIGHT_PROP_ICE_ADD_HURT),
+                    ("FIGHT_PROP_CRITICAL", self._stat(stats, "FIGHT_PROP_CRITICAL")),
+                    ("FIGHT_PROP_CRITICAL_HURT", self._stat(stats, "FIGHT_PROP_CRITICAL_HURT")),
+                    ("FIGHT_PROP_ELEMENT_MASTERY", self._stat(stats, "FIGHT_PROP_ELEMENT_MASTERY")),
+                    ("FIGHT_PROP_HEAL_ADD", self._stat(stats, "FIGHT_PROP_HEAL_ADD")),
+                    ("FIGHT_PROP_CHARGE_EFFICIENCY", self._stat(stats, "FIGHT_PROP_CHARGE_EFFICIENCY")),
+                    ("FIGHT_PROP_PHYSICAL_ADD_HURT", self._stat(stats, "FIGHT_PROP_PHYSICAL_ADD_HURT")),
+                    ("FIGHT_PROP_FIRE_ADD_HURT", self._stat(stats, "FIGHT_PROP_FIRE_ADD_HURT")),
+                    ("FIGHT_PROP_ELEC_ADD_HURT", self._stat(stats, "FIGHT_PROP_ELEC_ADD_HURT")),
+                    ("FIGHT_PROP_WATER_ADD_HURT", self._stat(stats, "FIGHT_PROP_WATER_ADD_HURT")),
+                    ("FIGHT_PROP_GRASS_ADD_HURT", self._stat(stats, "FIGHT_PROP_GRASS_ADD_HURT")),
+                    ("FIGHT_PROP_WIND_ADD_HURT", self._stat(stats, "FIGHT_PROP_WIND_ADD_HURT")),
+                    ("FIGHT_PROP_ROCK_ADD_HURT", self._stat(stats, "FIGHT_PROP_ROCK_ADD_HURT")),
+                    ("FIGHT_PROP_ICE_ADD_HURT", self._stat(stats, "FIGHT_PROP_ICE_ADD_HURT")),
                 ]
                 if stat.value > 0
             ]
         )
         _hp = [
-            round(stats.FIGHT_PROP_MAX_HP.value),
-            round(stats.BASE_HP.value),
-            round(stats.FIGHT_PROP_MAX_HP.value - stats.BASE_HP.value),
+            round(self._stat(stats, "FIGHT_PROP_MAX_HP").value),
+            round(self._stat(stats, "FIGHT_PROP_BASE_HP").value),
+            round(self._stat(stats, "FIGHT_PROP_MAX_HP").value - self._stat(stats, "FIGHT_PROP_BASE_HP").value),
         ]
         _atk = [
-            round(stats.FIGHT_PROP_CUR_ATTACK.value),
-            round(stats.FIGHT_PROP_BASE_ATTACK.value),
-            round(stats.FIGHT_PROP_CUR_ATTACK.value - stats.FIGHT_PROP_BASE_ATTACK.value),
+            round(self._stat(stats, "FIGHT_PROP_CUR_ATTACK").value),
+            round(self._stat(stats, "FIGHT_PROP_BASE_ATTACK").value),
+            round(self._stat(stats, "FIGHT_PROP_CUR_ATTACK").value - self._stat(stats, "FIGHT_PROP_BASE_ATTACK").value),
         ]
         _def = [
-            round(stats.FIGHT_PROP_CUR_DEFENSE.value),
-            round(stats.FIGHT_PROP_BASE_DEFENSE.value),
-            round(stats.FIGHT_PROP_CUR_DEFENSE.value - stats.FIGHT_PROP_BASE_DEFENSE.value),
+            round(self._stat(stats, "FIGHT_PROP_CUR_DEFENSE").value),
+            round(self._stat(stats, "FIGHT_PROP_BASE_DEFENSE").value),
+            round(self._stat(stats, "FIGHT_PROP_CUR_DEFENSE").value - self._stat(stats, "FIGHT_PROP_BASE_DEFENSE").value),
         ]
         _emoji = {
             "HP": emoji.fightprop.get("FIGHT_PROP_HP", ""),
@@ -204,34 +200,34 @@ class Showcase:
         substat_sum: dict[str, float] = dict()  # 副詞條數量統計
         crit_value: float = 0.0  # 雙爆分
 
-        character = self.data.characters[index]
-        for equip in character.equipments:
-            if equip.type != enkanetwork.EquipmentsType.ARTIFACT:
-                continue
+        character = self._get_character_at(index)
+        if character is None:
+            return embed
+        for equip in character.artifacts:
 
             # 主詞條屬性
-            if (mainstats := equip.detail.mainstats) is None:
-                continue
+            mainstats = equip.main_stat
             embed_value = f"{self._get_statprop_sentence(mainstats)}\n"
             crit_value += (
                 mainstats.value * 2
-                if mainstats.prop_id == "FIGHT_PROP_CRITICAL"
+                if mainstats.type.name == "FIGHT_PROP_CRITICAL"
                 else mainstats.value
-                if mainstats.prop_id == "FIGHT_PROP_CRITICAL_HURT"
+                if mainstats.type.name == "FIGHT_PROP_CRITICAL_HURT"
                 else 0
             )
 
             # 副詞條屬性
-            for substat in equip.detail.substats:
+            for substat in equip.sub_stats:
                 # prop: str = substat["appendPropId"]  # 副詞條屬性名字，例：FIGHT_PROP_ATTACK_PERCENT
                 # value: Union[int, float] = substat["statValue"]  # 副詞條數值
-                substat_sum[substat.prop_id] = substat_sum.get(substat.prop_id, 0) + substat.value
+                prop_id = substat.type.name
+                substat_sum[prop_id] = substat_sum.get(prop_id, 0) + substat.value
 
             # 聖遺物部位
-            pos_name = pos_name_map.get(equip.detail.artifact_type.value, "未知")
+            pos_name = pos_name_map.get(equip.equip_type.value, "未知")
 
             _artifact_emoji = emoji.artifact_type.get(pos_name, pos_name + "：")
-            _artifact_set_name = equip.detail.artifact_name_set
+            _artifact_set_name = equip.set_name
 
             # 只將沙、杯、冠的聖遺物顯示在嵌入訊息中
             if pos_name not in ["花", "羽"]:
@@ -244,7 +240,7 @@ class Showcase:
         # 將小詞條換算成大詞條
         if "FIGHT_PROP_HP" in substat_sum.keys():  # 將小生命換算成生命%詞條
             substat_sum["FIGHT_PROP_HP_PERCENT"] = substat_sum.get("FIGHT_PROP_HP_PERCENT", 0) + (
-                substat_sum["FIGHT_PROP_HP"] * 100 / character.stats.BASE_HP.value
+                substat_sum["FIGHT_PROP_HP"] * 100 / self._stat(character.stats, "FIGHT_PROP_BASE_HP").value
             )
         if "FIGHT_PROP_ATTACK" in substat_sum.keys():  # 將小攻擊換算成攻擊%詞條
             substat_sum["FIGHT_PROP_ATTACK_PERCENT"] = substat_sum.get(
@@ -252,7 +248,7 @@ class Showcase:
             ) + (
                 substat_sum["FIGHT_PROP_ATTACK"]
                 * 100
-                / character.stats.FIGHT_PROP_BASE_ATTACK.value
+                / self._stat(character.stats, "FIGHT_PROP_BASE_ATTACK").value
             )
         if "FIGHT_PROP_DEFENSE" in substat_sum.keys():  # 將小防禦換算成防禦%詞條
             substat_sum["FIGHT_PROP_DEFENSE_PERCENT"] = substat_sum.get(
@@ -260,7 +256,7 @@ class Showcase:
             ) + (
                 substat_sum["FIGHT_PROP_DEFENSE"]
                 * 100
-                / character.stats.FIGHT_PROP_BASE_DEFENSE.value
+                / self._stat(character.stats, "FIGHT_PROP_BASE_DEFENSE").value
             )
 
         # 副詞條數量統計
@@ -292,46 +288,58 @@ class Showcase:
 
     async def get_image(self, index: int) -> io.BytesIO | None:
         """取得角色展示櫃圖片"""
-        if self.data.characters is None:
+        if not self.data.characters:
+            return None
+
+        character = self._get_character_at(index)
+        if character is None:
+            return None
+        if not character.icon.gacha or character.icon.gacha.endswith("/.png"):
             return None
 
         if (image_buffer := self.image_buffers[index]) is not None:
             image = image_buffer
             image.seek(0)
         else:
-            image = await generate_image(
+            generated_image = await generate_image(
                 self.data,
-                self.data.characters[index],
-                enkanetwork.Language.CHT,
+                character,
+                ENKA_LANGUAGE,
                 save_locally=False,
             )
-            self.image_buffers[index] = image
+            if generated_image is None:
+                return None
+            image = generated_image
+            self.image_buffers[index] = generated_image
         return image
 
     def get_default_embed(self, index: int) -> discord.Embed:
-        character = self.data.player.characters_preview[index]  # type: ignore
+        character = self._get_character_at(index)
+        if character is None:
+            return discord.Embed(
+                title=f"角色資料缺失 ({self.data.player.showcase_characters[index].id})"
+            )
         color = {
-            enkanetwork.ElementType.Pyro: 0xFB4120,
-            enkanetwork.ElementType.Electro: 0xBF73E7,
-            enkanetwork.ElementType.Hydro: 0x15B1FF,
-            enkanetwork.ElementType.Cryo: 0x70DAF1,
-            enkanetwork.ElementType.Dendro: 0xA0CA22,
-            enkanetwork.ElementType.Anemo: 0x5CD4AC,
-            enkanetwork.ElementType.Geo: 0xFAB632,
+            enka.gi.Element.PYRO: 0xFB4120,
+            enka.gi.Element.ELECTRO: 0xBF73E7,
+            enka.gi.Element.HYDRO: 0x15B1FF,
+            enka.gi.Element.CRYO: 0x70DAF1,
+            enka.gi.Element.DENDRO: 0xA0CA22,
+            enka.gi.Element.ANEMO: 0x5CD4AC,
+            enka.gi.Element.GEO: 0xFAB632,
         }
-        _assets_character = enka_assets.character(character.id)
         embed = discord.Embed(
-            title=f"★{_assets_character.rarity if _assets_character else '?'} {character.name}",
+            title=f"★{character.rarity or '?'} {character.name or f'Unknown ({character.id})'}",
             color=color.get(character.element),
         )
-        if character.icon:
-            embed.set_thumbnail(url=character.icon.url)
+        if character.icon.circle and not character.icon.circle.endswith("/.png"):
+            embed.set_thumbnail(url=character.icon.circle)
 
         if (player := self.data.player) is not None:
             embed.set_author(
                 name=f"{player.nickname} 的角色展示櫃",
                 url=self.url,
-                icon_url=player.avatar.icon.url if player.avatar and player.avatar.icon else None,
+                icon_url=player.profile_picture_icon.circle,
             )
             embed.set_footer(text=f"{player.nickname}．Lv. {player.level}．UID: {self.uid}")
 
@@ -341,18 +349,22 @@ class Showcase:
         return embed
 
     def _get_character_fightprop_sentence(
-        self, stat_name: str, stat: enkanetwork.Stats | enkanetwork.StatsPercentage
+        self, stat_name: str, stat: enka.gi.FightProp
     ) -> str:
         """範例：暴擊傷害：112.2%"""
         emoji_str = emoji.fightprop.get(stat_name, "")
-        prop_name = enka_assets.get_hash_map(stat_name)
-        if isinstance(stat, enkanetwork.StatsPercentage):
-            return f"{emoji_str}{prop_name}：{stat.to_percentage_symbol()}"
-        return f"{emoji_str}{prop_name}：{stat.to_rounded()}"
+        return f"{emoji_str}{stat.name or stat_name}：{stat.formatted_value}"
 
-    def _get_statprop_sentence(self, equip_stat: enkanetwork.EquipmentsStats) -> str:
+    def _get_statprop_sentence(self, equip_stat: enka.gi.Stat) -> str:
         """範例：暴擊率+22.1%"""
-        emoji_str = emoji.fightprop.get(equip_stat.prop_id, "")
-        return f"{emoji_str}{equip_stat.name}+{equip_stat.value}" + (
-            "%" if equip_stat.type == enkanetwork.DigitType.PERCENT else ""
-        )
+        prop_name = equip_stat.type.name
+        emoji_str = emoji.fightprop.get(prop_name, "")
+        return f"{emoji_str}{equip_stat.name or prop_name}+{equip_stat.formatted_value}"
+
+    def _get_character_at(self, index: int) -> enka.gi.Character | None:
+        preview = self.data.player.showcase_characters[index]
+        return next((c for c in self.data.characters if c.id == preview.id), None)
+
+    @staticmethod
+    def _stat(stats: dict[enka.gi.FightPropType | int, enka.gi.FightProp], name: str) -> enka.gi.FightProp:
+        return stats.get(enka.gi.FightPropType[name], enka.gi.FightProp(type=0, value=0))
