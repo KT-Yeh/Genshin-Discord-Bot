@@ -36,7 +36,7 @@ class GenshinDiscordBot(commands.AutoShardedBot):
 
         # 初始化 genshin api 角色名字
         try:
-            await genshin.utility.update_characters_any(["zh-tw"])
+            await genshin.utility.update_characters_any(["zh-tw", "en-us"])
         except Exception as e:
             LOG.Error(f"初始化 genshin api 角色資料失敗: {e}")
 
