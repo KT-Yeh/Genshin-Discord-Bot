@@ -5,6 +5,7 @@ __pycache__
 .pytest_cache/
 .ruff_cache/
 .venv/
+.enka_py/
 
 # Config
 .env
