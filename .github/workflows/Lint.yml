@@ -8,6 +8,8 @@ jobs:
     steps:
       - name: Check out source repository
         uses: actions/checkout@v4
+        with:
+          submodules: true
 
       - name: Install uv and Python
         uses: astral-sh/setup-uv@v6

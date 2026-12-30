@@ -1,11 +1,11 @@
 from types import SimpleNamespace
 
-from genshin.models.genshin import constants
-
 from genshin_py.parser.genshin import parse_genshin_character
 
 
-def test_parse_character_without_optional_chronicle_equipment_details() -> None:
+def test_parse_character_without_optional_chronicle_equipment_details(
+    traditional_chinese_nicole,
+) -> None:
     character = SimpleNamespace(
         id=10000131,
         rarity=5,
@@ -25,5 +25,5 @@ def test_parse_character_without_optional_chronicle_equipment_details() -> None:
 
     embed = parse_genshin_character(character)
 
-    assert embed.fields[0].name == f"★5 {constants.CHARACTER_NAMES['zh-tw'][10000131].name}"
+    assert embed.fields[0].name == f"★5 {traditional_chinese_nicole.name}"
     assert len(embed.fields) == 2

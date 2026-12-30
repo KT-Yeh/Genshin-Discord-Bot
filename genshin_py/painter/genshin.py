@@ -32,9 +32,9 @@ def _character_icon_urls(character_id: int, fallback_icon_url: str = "") -> tupl
     localized = constants.CHARACTER_NAMES.get("zh-tw", {}).get(character_id)
     icon_name = localized.icon_name if localized else fallback_icon_url.rsplit("/", 1)[-1]
     icon_name = icon_name.split("?", 1)[0]
-    if icon_name.startswith("UI_AvatarIcon_"):
-        icon_name = icon_name.removeprefix("UI_AvatarIcon_")
-    icon_name = icon_name.removesuffix(".png")
+    while icon_name.endswith(".png"):
+        icon_name = icon_name.removesuffix(".png")
+    icon_name = icon_name.removeprefix("UI_AvatarIcon_").removeprefix("ide_")
     filename = f"UI_AvatarIcon_{icon_name}.png"
     return (
         f"https://enka.network/ui/{filename}",

@@ -1,5 +1,3 @@
-from genshin.models.genshin import constants
-
 from genshin_py.painter.genshin import _character_icon_urls
 from genshin_py.parser.common import get_genshin_character_name
 
@@ -14,9 +12,7 @@ def test_character_icon_urls_use_enka_before_ambr() -> None:
     assert ambr_url == "https://api.ambr.top/assets/UI/UI_AvatarIcon_Nicole.png"
 
 
-def test_genshin_character_name_uses_traditional_chinese_data() -> None:
+def test_genshin_character_name_uses_traditional_chinese_data(traditional_chinese_nicole) -> None:
     character_id = 10000131
 
-    assert get_genshin_character_name(character_id, "Nicole") == constants.CHARACTER_NAMES[
-        "zh-tw"
-    ][character_id].name
+    assert get_genshin_character_name(character_id, "Nicole") == traditional_chinese_nicole.name
