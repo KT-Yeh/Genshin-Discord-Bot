@@ -226,15 +226,6 @@ async def claim_daily_reward(
     except Exception as e:
         return str(e)
 
-    # Hoyolab 社群簽到
-    try:
-        await client.check_in_community()
-    except genshin.errors.GenshinException as e:
-        if e.retcode != 2001:
-            LOG.FuncExceptionLog(user_id, "claimDailyReward: Hoyolab", e)
-    except Exception as e:
-        LOG.FuncExceptionLog(user_id, "claimDailyReward: Hoyolab", e)
-
     # 遊戲簽到
     if (
         any([has_genshin, has_honkai3rd, has_starrail, has_zzz, has_themis, has_themis_tw])
