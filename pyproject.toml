@@ -38,8 +38,8 @@ dev = [
 package = false
 
 [tool.uv.sources]
-genshin = { git = "https://github.com/seriaati/genshin.py", tag = "v1.7.33" }
-hsrcard = { git = "https://github.com/KT-Yeh/HSRCard.git", rev = "771e767" }
+genshin = { git = "https://github.com/seriaati/genshin.py", branch = "master" }
+hsrcard = { git = "https://github.com/KT-Yeh/HSRCard.git", branch = "main" }
 mihomo = { git = "https://github.com/KT-Yeh/mihomo.git", branch = "main" }
 
 [tool.pytest.ini_options]

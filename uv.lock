@@ -272,11 +272,11 @@ wheels = [
 
 [[package]]
 name = "cachetools"
-version = "8.0.5"
+version = "5.5.2"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/70/8f/a366660659cbbb76e9667021694495a74d4078074320cd6d757aeaa79fa2/cachetools-8.0.5.tar.gz", hash = "sha256:cc2dbc2ee6c37e275b479eb2d3600582ac084a2018c19d2365be32f039264300", size = 55050, upload-time = "2026-12-01T22:56:24.833Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6c/81/3747dad6b14fa2cf53fcf10548cf5aea6913e96fab41a3c198676f8948a5/cachetools-5.5.2.tar.gz", hash = "sha256:1a661caa9175d26759571b2e19580f9d6393969e5dfca11fdb1f947a23e640d4", size = 28380, upload-time = "2025-02-20T21:01:19.524Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/57/5b/ccd719f903d8b6afef153162b51d90fb39fd3fa839203f717b61b6bf1594/cachetools-8.0.5-py3-none-any.whl", hash = "sha256:bfde872a3964b249d4d8ff61a426010e44b2fa95c1984685831f84ceb678dca6", size = 19843, upload-time = "2026-12-01T22:56:23.294Z" },
+    { url = "https://files.pythonhosted.org/packages/72/76/20fa66124dbe6be5cafeb312ece67de6b61dd91a0247d1ea13db4ebb33c2/cachetools-5.5.2-py3-none-any.whl", hash = "sha256:d26a22bcc62eb95c3beabd9f1ee5e820d3d2704fe2967cbe350e20c8ffcd3f0a", size = 10080, upload-time = "2025-02-20T21:01:16.647Z" },
 ]
 
 [[package]]
@@ -392,7 +392,7 @@ wheels = [
 [[package]]
 name = "genshin"
 version = "1.7.33"
-source = { git = "https://github.com/seriaati/genshin.py?tag=v1.7.33#6e233df80f342b9a451f5ed6191c7ca7dde8091d" }
+source = { git = "https://github.com/seriaati/genshin.py?branch=master#adf4c0dd1f38298764e999729ebf308bdde05a4f" }
 dependencies = [
     { name = "aiohttp" },
     { name = "pydantic" },
@@ -447,9 +447,9 @@ requires-dist = [
     { name = "cachetools", specifier = ">=5.5" },
     { name = "discord-py", specifier = ">=2.7.1" },
     { name = "enka", specifier = ">=2.9.0" },
-    { name = "genshin", extras = ["socks-proxy"], git = "https://github.com/seriaati/genshin.py?tag=v1.7.33" },
+    { name = "genshin", extras = ["socks-proxy"], git = "https://github.com/seriaati/genshin.py?branch=master" },
     { name = "honkairail", specifier = ">=1.1" },
-    { name = "hsrcard", git = "https://github.com/KT-Yeh/HSRCard.git?rev=771e767" },
+    { name = "hsrcard", git = "https://github.com/KT-Yeh/HSRCard.git?branch=main" },
     { name = "jishaku", specifier = ">=2.6" },
     { name = "mihomo", git = "https://github.com/KT-Yeh/mihomo.git?branch=main" },
     { name = "pillow", specifier = ">=13" },
@@ -510,8 +510,10 @@ wheels = [
 [[package]]
 name = "hsrcard"
 version = "1.0.3"
-source = { git = "https://github.com/KT-Yeh/HSRCard.git?rev=771e767#771e76726ec54ed5225303d09eb820c78ddd9372" }
+source = { git = "https://github.com/KT-Yeh/HSRCard.git?branch=main#4b166c4930bd7ae92d0471912e6359bf59e9e4d1" }
 dependencies = [
+    { name = "aiohttp" },
+    { name = "cachetools" },
     { name = "honkairail" },
     { name = "pillow" },
 ]
