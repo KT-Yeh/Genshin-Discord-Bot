@@ -1,6 +1,6 @@
 from typing import Dict, Generic, List, TypeVar
 
-from pydantic import BaseModel, PrivateAttr
+from pydantic import BaseModel, PrivateAttr, RootModel
 
 
 class GenshinDbBase(BaseModel):
@@ -12,16 +12,15 @@ class GenshinDbBase(BaseModel):
 T = TypeVar("T", bound=GenshinDbBase)
 
 
-class GenshinDbListBase(BaseModel, Generic[T]):
+class GenshinDbListBase(RootModel[List[T]], Generic[T]):
     """由 genshin-db 最高層物件列表 model 繼承，提供依照名稱尋找特定物件的方法"""
 
-    __root__: List[T]
     _name_item_dict: Dict[str, T] = PrivateAttr({})
 
     @property
     def list(self) -> List[T]:
         """所有物件列表"""
-        return self.__root__
+        return self.root
 
     def find(self, name: str) -> T | None:
         """依照名稱尋找特定物件"""

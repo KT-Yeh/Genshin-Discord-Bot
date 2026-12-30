@@ -22,7 +22,7 @@ class StarrailShowcaseTable:
 
     async def add(self, uid: int, data: StarrailInfoParsedV1) -> None:
         """新增使用者到 Table"""
-        json_data = data.json(by_alias=True, ensure_ascii=False)
+        json_data = data.model_dump_json(by_alias=True, ensure_ascii=False)
         compressed_data = zlib.compress(json_data.encode(encoding="utf8"), level=5)
         await self.db.execute(
             "INSERT OR REPLACE INTO starrail_showcase VALUES(?, ?)", [uid, compressed_data]
@@ -40,5 +40,5 @@ class StarrailShowcaseTable:
             row = await cursor.fetchone()
             if row is not None:
                 json_data = zlib.decompress(row["data"]).decode(encoding="utf8")
-                return StarrailInfoParsedV1.parse_raw(json_data)
+                return StarrailInfoParsedV1.model_validate_json(json_data)
             return None

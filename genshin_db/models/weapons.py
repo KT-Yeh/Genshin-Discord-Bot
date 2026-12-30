@@ -41,7 +41,7 @@ class Weapon(GenshinDbBase):
     rarity: int
     story: str
 
-    base_atk: int = Field(alias="baseAtkValue")
+    base_atk: float = Field(alias="baseAtkValue")
     """初始基礎攻擊力"""
     mainstat: Optional[str] = Field(None, alias="mainStatText")
     mainvalue: Optional[str] = Field(None, alias="baseStatText")
@@ -95,4 +95,4 @@ class Weapon(GenshinDbBase):
 
 
 class Weapons(GenshinDbListBase[Weapon]):
-    __root__: List[Weapon]
+    pass

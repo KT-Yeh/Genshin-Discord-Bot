@@ -16,7 +16,7 @@ class Ingredient(BaseModel):
 
 
 class Images(BaseModel):
-    icon: str = Field(alias="filename_icon")
+    icon: str | None = Field(default=None, alias="filename_icon")
 
 
 class Food(GenshinDbBase):
@@ -45,4 +45,4 @@ class Food(GenshinDbBase):
 
 
 class Foods(GenshinDbListBase[Food]):
-    __root__: List[Food]
+    pass

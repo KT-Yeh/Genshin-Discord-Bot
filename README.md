@@ -154,6 +154,30 @@ Windows 右下角的鯨魚圖示打開 Docker Desktop 可以隨時管理機器�
 
 註3：若要在多個伺服器間使用，請在你機器人的私訊頻道內輸入 `$jsk sync`，並等待（約幾分鐘）Discord 將指令推送，稱為「全域同步」。
 
+#### 開發環境
+
+專案使用 Python 3.14 與 [uv](https://docs.astral.sh/uv/) 管理依賴。安裝 uv 後，在專案目錄執行：
+
+```powershell
+uv sync --group dev
+uv run python main.py
+```
+
+測試預設會包含唯讀 API 整合測試。請先在 `.env` 指定一個已在 bot 本機資料庫設定 Cookie 與 UID 的 Discord 使用者，以及要測試的遊戲：
+
+```powershell
+BOT_LIVE_API_DISCORD_ID=123456789012345678
+BOT_LIVE_API_GAME=genshin
+```
+
+`BOT_LIVE_API_GAME` 可設為 `genshin`、`starrail` 或 `zzz`，預設為 `genshin`。執行 `uv run --locked pytest` 時會抓取並解析最新 GenshinDB 資料，再透過 bot 的 API wrapper 呼叫所選遊戲的查詢 API，檢查回傳結果；不會啟動 Discord bot，也不會執行簽到、兌換或其他會改變遊戲帳號狀態的操作。API wrapper 會像一般查詢一樣更新本機資料庫的最後使用時間。
+
+只執行離線測試（例如在 CI 使用）：
+
+```powershell
+uv run --locked pytest -m "not live"
+```
+
 
 #### 從舊版 v1.2.1 版升級上來 (新安裝者不用看)
 

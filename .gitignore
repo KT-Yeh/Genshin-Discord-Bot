@@ -1,6 +1,11 @@
 # Cache
 __pycache__
 *.pyc
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.venv/
+.enka_py/
 
 # Config
 .env

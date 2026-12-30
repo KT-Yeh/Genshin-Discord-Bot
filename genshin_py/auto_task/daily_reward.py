@@ -233,7 +233,19 @@ class DailyReward:
             async with aiohttp.ClientSession() as session:
                 async with session.post(url=host + "/daily-reward", json=payload) as resp:
                     if resp.status == 200:
-                        result: dict[str, str] = await resp.json()
+                        result: dict[str, Any] = await resp.json()
+                        cleared_geetest: list[str] = result.get("cleared_geetest") or []
+                        if gt_challenge is not None and cleared_geetest:
+                            updated = False
+                            for field in cleared_geetest:
+                                if field in ("genshin", "honkai3rd", "starrail"):
+                                    setattr(gt_challenge, field, None)
+                                    updated = True
+                            if updated:
+                                await Database.insert_or_replace(gt_challenge)
+                                LOG.Info(
+                                    f"{LOG.User(user.discord_id)} 遠端 API 回報清除無效 geetest：{cleared_geetest}"
+                                )
                         message = result.get("message", "遠端 API 簽到失敗")
                         return message
                     else:

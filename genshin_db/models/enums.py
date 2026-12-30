@@ -24,6 +24,10 @@ class CostElement(str, enum.Enum):
 
     ENERGY = "GCG_COST_ENERGY"
     """能量"""
+    SPECIAL_ENERGY = "GCG_COST_SPECIAL_ENERGY"
+    """特殊能量"""
+    SKIRK_SPECIAL_ENERGY = "GCG_COST_SKIRK_SPECIAL_ENERGY"
+    """絲柯克特殊能量"""
     WHITE = "GCG_COST_DICE_SAME"
     """相同元素"""
     BLACK = "GCG_COST_DICE_VOID"
@@ -41,6 +45,8 @@ class CostElement(str, enum.Enum):
     def __str__(self) -> str:
         return {
             "ENERGY": "能量",
+            "SPECIAL_ENERGY": "特殊能量",
+            "SKIRK_SPECIAL_ENERGY": "絲柯克特殊能量",
             "WHITE": "相同元素",
             "BLACK": "任意元素",
             "LEGEND": "秘傳",

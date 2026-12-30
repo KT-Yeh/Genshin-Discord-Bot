@@ -251,7 +251,7 @@ class LogTool(ColorTool):
     ) -> None:
         message = message[:-1] if (len(message) > 0 and message[-1] == "\n") else message
         msg = str(message).replace("\n", (self.indent if tag is not None else self.indent_noTag))
-        msg = f'{self.__get_timestamp__(show_timestamp)}{(tag if tag != None else " ")}{msg}'
+        msg = f'{self.__get_timestamp__(show_timestamp)}{(tag if tag is not None else " ")}{msg}'
         for level, func in zip(
             [logging.DEBUG, logging.INFO, logging.WARNING, logging.ERROR, logging.CRITICAL],
             [logging.debug, logging.info, logging.warning, logging.error, logging.critical],
@@ -430,7 +430,7 @@ class LogTool(ColorTool):
                 )
             log = (
                 f"{self.User(ctx.author)} 使用 {self.__CmdName__(cmd_name)} "
-                f"{('' if success == None else '成功' if success else '失敗')}。"
+                f"{('' if success is None else '成功' if success else '失敗')}。"
             )
         else:  # discord.Interaction
             cmd_name = (
@@ -444,7 +444,7 @@ class LogTool(ColorTool):
             )
             log = (
                 f"{self.User(ctx.user)} 使用 {self.__CmdName__(cmd_name)} "
-                f"{('' if success == None else '成功' if success else '失敗')}。"
+                f"{('' if success is None else '成功' if success else '失敗')}。"
             )
         cost_time = f"耗時：{self.CostTime(start_time)}" if start_time is not None else ""
         postition = (
@@ -490,11 +490,11 @@ class LogTool(ColorTool):
         #     traceback.print_tb(error.__traceback__)
 
     def FuncExceptionLog(
-        self, user: str | int, func_name: str, error: genshin.GenshinException | Exception
+        self, user: str | int, func_name: str, error: genshin.errors.GenshinException | Exception
     ) -> None:
         """原神函式內發生例外Log模板"""
         msg = f"{self.User(user)} 執行函式 {self.__FuncName__(func_name)} 期間發生錯誤：\n"
-        if isinstance(error, genshin.GenshinException):
+        if isinstance(error, genshin.errors.GenshinException):
             msg = msg + (
                 f"retcode：{self.__ErrorMsg__(error.retcode)}、"
                 f"原始內容：{self.__ErrorMsg__(error.original)}\n"

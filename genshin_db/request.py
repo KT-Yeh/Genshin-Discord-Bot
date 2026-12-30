@@ -34,19 +34,19 @@ async def fetch_cards() -> TCGCards:
 async def fetch_achievements() -> Achievements:
     """取得成就資料，並傳入模型解析"""
     data = await _request(API.GenshinDBFolder.ACHIEVEMENTS)
-    return Achievements.parse_obj(data)
+    return Achievements.model_validate(data)
 
 
 async def fetch_characters() -> Tuple[Characters, Constellations, Talents]:
     """取得角色、天賦、命座資料，並傳入模型解析"""
     data = await _request(API.GenshinDBFolder.CHARACTERS)
-    characters = Characters.parse_obj(data)
+    characters = Characters.model_validate(data)
 
     data = await _request(API.GenshinDBFolder.CONSTELLATIONS)
-    constellations = Constellations.parse_obj(data)
+    constellations = Constellations.model_validate(data)
 
     data = await _request(API.GenshinDBFolder.TALENTS)
-    talents = Talents.parse_obj(data)
+    talents = Talents.model_validate(data)
 
     return characters, constellations, talents
 
@@ -54,10 +54,10 @@ async def fetch_characters() -> Tuple[Characters, Constellations, Talents]:
 async def fetch_materials() -> Tuple[Materials, Foods]:
     """取得物品、食物資料，並傳入模型解析"""
     data = await _request(API.GenshinDBFolder.MATERIALS)
-    materials = Materials.parse_obj(data)
+    materials = Materials.model_validate(data)
 
     data = await _request(API.GenshinDBFolder.FOODS)
-    foods = Foods.parse_obj(data)
+    foods = Foods.model_validate(data)
 
     return materials, foods
 
@@ -65,10 +65,10 @@ async def fetch_materials() -> Tuple[Materials, Foods]:
 async def fetch_equipments() -> Tuple[Artifacts, Weapons]:
     """取得聖遺物、武器資料，並傳入模型解析"""
     data = await _request(API.GenshinDBFolder.ARTIFACTS)
-    artifacts = Artifacts.parse_obj(data)
+    artifacts = Artifacts.model_validate(data)
 
     data = await _request(API.GenshinDBFolder.WEAPONS)
-    weapons = Weapons.parse_obj(data)
+    weapons = Weapons.model_validate(data)
 
     return artifacts, weapons
 

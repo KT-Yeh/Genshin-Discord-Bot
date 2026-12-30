@@ -15,7 +15,9 @@ on:
       - ".dockerignore"
       - "Dockerfile"
       - "main.py"
-      - "Pipfile.lock"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "tests/**"
       - "start.sh"
   workflow_dispatch: {}
 

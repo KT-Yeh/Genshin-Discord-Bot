@@ -52,7 +52,7 @@ def generalErrorHandler(func: Callable):
             raise GenshinAPIException(e, "Cookie已失效，請從Hoyolab重新取得新Cookie")
         except genshin.errors.GeetestError as e:
             LOG.FuncExceptionLog(user_id, func.__name__, e)
-            url = f"{config.geetest_solver_url}/geetest/starrail_battlechronicle/{user_id}"
+            url = f"{config.geetest_solver_url or ''}/geetest/starrail_battlechronicle/{user_id}"
             raise GenshinAPIException(e, f"觸發 Hoyolab 圖形驗證，請 [>>點擊此連結<<]({url}/) 到網頁上進行手動解鎖。")
         except genshin.errors.RedemptionException as e:
             LOG.FuncExceptionLog(user_id, func.__name__, e)

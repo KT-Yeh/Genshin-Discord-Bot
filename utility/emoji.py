@@ -37,4 +37,4 @@ class Emoji(BaseModel):
 
 
 path = Path("data/emoji.json")
-emoji = Emoji.parse_file(path) if path.exists() else Emoji()
+emoji = Emoji.model_validate_json(path.read_text(encoding="utf-8")) if path.exists() else Emoji()

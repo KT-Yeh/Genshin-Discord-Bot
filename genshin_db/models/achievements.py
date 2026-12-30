@@ -1,6 +1,6 @@
 from typing import Any, Dict, List
 
-from pydantic import BaseModel, Field, root_validator
+from pydantic import BaseModel, Field, model_validator
 
 from .base import GenshinDbBase, GenshinDbListBase
 
@@ -38,9 +38,11 @@ class Achievement(GenshinDbBase):
     version: str
     """新增至遊戲當時的版本號碼"""
 
-    @root_validator(pre=True)
+    @model_validator(mode="before")
+    @classmethod
     def combine_stage(cls, data: Dict[str, Any]) -> Dict[str, Any]:
         """將 stage 合併成 List"""
+        data = dict(data)
         stage_details = [data["stage1"]]
         if (stage2 := data.get("stage2")) is not None:
             stage_details.append(stage2)
@@ -51,4 +53,4 @@ class Achievement(GenshinDbBase):
 
 
 class Achievements(GenshinDbListBase[Achievement]):
-    __root__: List[Achievement]
+    pass
